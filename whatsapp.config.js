@@ -60,6 +60,11 @@ module.exports = {
   // wala phone hai (Phone 1) — khud ko hi reminder maar raha tha.
   reminderExcludePhones: ['919999298678'],
 
+  // In numbers ko SIRF daily reminder nahi jaata (festival wish aur baaki
+  // message waise hi jaate hain). Akhilesh Vyas, 26 Nov 2026: test tasks ka
+  // reminder roz aa raha tha, ab band.
+  reminderMutePhones: ['917048462595'],
+
   // ── Baaki settings ──
   countryCode:  '91',
   // Daily reminder times (IST). Add/remove entries to change kab reminder jaye.

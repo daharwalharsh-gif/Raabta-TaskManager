@@ -1896,7 +1896,8 @@ async function runWhatsAppReminders(slotKey, force) {
     let noPhone = 0;
     // Harsh, 25 Aug: "ye number chhod kar" — 919999298678 khud bhejne wala
     // phone hai, khud ko hi reminder maar raha tha. Config ki list se skip.
-    const excludedPhones = new Set((WA.reminderExcludePhones || []).map(normalizePhone).filter(Boolean));
+    // reminderMutePhones: sirf daily reminder band (festival wish waise hi jaati hai).
+    const excludedPhones = new Set([...(WA.reminderExcludePhones || []), ...(WA.reminderMutePhones || [])].map(normalizePhone).filter(Boolean));
     for (const uid of Object.keys(byUser)) {
       const user = userMap[uid];
       const phone = user && user.phone ? normalizePhone(user.phone) : '';
@@ -9517,7 +9518,7 @@ async function reminderWho() {
     });
     const userMap = {};
     users.forEach(u => { userMap[String(u.id)] = u; });
-    const excluded = new Set((WA.reminderExcludePhones || []).map(normalizePhone).filter(Boolean));
+    const excluded = new Set([...(WA.reminderExcludePhones || []), ...(WA.reminderMutePhones || [])].map(normalizePhone).filter(Boolean));
 
     const milega = [], binaPhone = [], chhoda = [], userHiNahi = [];
     Object.keys(byUser).forEach(uid => {
