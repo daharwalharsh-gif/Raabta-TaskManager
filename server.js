@@ -2410,7 +2410,7 @@ function loginFailed(key) {
   if (f) f.n++; else _loginFails.set(key, { n: 1, first: now });
 }
 
-// Password aur Google -- dono login yahin se token/cookie dete hain
+// Login sahi hone par token + cookie
 function issueLogin(res, user) {
   const token = jwt.sign(
     { userId: parseInt(user.id), role: user.role, name: user.name },
@@ -2421,51 +2421,6 @@ function issueLogin(res, user) {
   res.cookie('token', token, { httpOnly: true, secure: isProduction, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 });
   res.json({ id: parseInt(user.id), name: user.name, email: user.email, role: user.role, token });
 }
-
-// ── GOOGLE (GMAIL) SE LOGIN ──
-// Google Cloud Console ka "OAuth Client ID" .env ke GOOGLE_CLIENT_ID me daalo.
-// Set na ho to login page par Google ka button aata hi nahi -- baaki sab same.
-// Naya account KABHI nahi banta: Gmail kisi user ki Email ya Notification
-// Email se milni chahiye (dono sirf admin badal sakta hai). Ek Gmail kai users
-// ki Notification Email ho (shared inbox) to Google login mana -- warna pata
-// nahi kis account me bhejein.
-const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || '').trim();
-
-app.get('/api/auth/google-config', (req, res) => {
-  res.json({ clientId: GOOGLE_CLIENT_ID || null });
-});
-
-app.post('/api/login/google', async (req, res) => {
-  try {
-    if (!GOOGLE_CLIENT_ID) return res.status(400).json({ error: 'Google login abhi chalu nahi hai' });
-    const credential = String((req.body || {}).credential || '');
-    if (!credential) return res.status(400).json({ error: 'Google se jawab nahi mila, dobara try karo' });
-    let payload;
-    try {
-      const ticket = await new google.auth.OAuth2(GOOGLE_CLIENT_ID)
-        .verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
-      payload = ticket.getPayload() || {};
-    } catch (e) {
-      return res.status(401).json({ error: 'Google login verify nahi hua, dobara try karo' });
-    }
-    const gmail = String(payload.email || '').trim().toLowerCase();
-    if (!gmail || !payload.email_verified) return res.status(401).json({ error: 'Google account ki email verified nahi hai' });
-
-    await getDB();
-    const all = await db.findAll('Users');
-    const norm = v => String(v || '').trim().toLowerCase();
-    let matches = all.filter(u => norm(u.email) === gmail);
-    if (!matches.length) matches = all.filter(u => norm(u.notification_email) === gmail);
-    if (matches.length > 1) {
-      return res.status(409).json({ error: `${gmail} kai users se judi hai -- Email aur Password se login karo` });
-    }
-    if (!matches.length) {
-      return res.status(403).json({ error: `${gmail} kisi account se judi nahi hai. Admin se kaho ki Users page par aapki Email ya Notification Email me ye Gmail daal de.` });
-    }
-    console.log(`  Google login: user id ${matches[0].id}`);
-    issueLogin(res, matches[0]);
-  } catch (err) { res.status(500).json({ error: err.message }); }
-});
 
 app.post('/api/logout', (req, res) => {
   res.clearCookie('token');

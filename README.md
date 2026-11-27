@@ -9,7 +9,7 @@ Live: Hostinger (Node.js) + MySQL. GitHub Actions roz subah app jagata hai
 
 | Kya | Kahan |
 |---|---|
-| DB, login secret, SMTP, Google login, APP_URL | `.env` (template: `.env.example`) |
+| DB, login secret, SMTP, APP_URL | `.env` (template: `.env.example`) |
 | WhatsApp API, reminder ka time, skip/mute numbers | `whatsapp.config.js` |
 | Kise kya dikhe (HR, MIS, PC, Gold, Casting, Maintenance, Festival) | `access.config.js` |
 
@@ -30,9 +30,7 @@ test database rakho, aur `NODE_ENV=development`.
 ## Login
 
 - Email + password (10 baar galat = 15 minute ruko).
-- Gmail se login: `.env` me `GOOGLE_CLIENT_ID` daalo. Sirf maujooda user -- Gmail
-  uski Email ya Notification Email se milni chahiye. Naam, Email aur Notification
-  Email sirf admin (Users page) badal sakta hai.
+- Naam, Email aur Notification Email sirf admin (Users page) badal sakta hai.
 
 ---
 
