@@ -190,6 +190,13 @@
   .btn-login.loading .btn-text{display:none;}
   .btn-login.loading .spinner{display:block;}
 
+  /* ── "or" + Google button ── */
+  .or-line {
+    display:flex;align-items:center;gap:10px;margin:18px 0 14px;
+    font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;
+  }
+  .or-line::before,.or-line::after { content:'';flex:1;height:1px;background:var(--input-border); }
+
   /* ── FOOTER ── */
   .footer {
     text-align:center;font-size:11px;color:var(--text-secondary);
@@ -258,6 +265,12 @@
       <div class="spinner"></div>
     </button>
 
+    <!-- Google login: server par GOOGLE_CLIENT_ID set ho tabhi dikhta hai -->
+    <div id="googleBox" style="display:none">
+      <div class="or-line"><span>or</span></div>
+      <div id="googleBtn" style="display:flex;justify-content:center"></div>
+    </div>
+
     <div class="footer">
       <strong>Raabta Task Manager</strong> &nbsp;·&nbsp; Secure Workspace
     </div>
@@ -272,6 +285,7 @@ function afterLoginUrl() {
     const p = sessionStorage.getItem('afterLogin') || '';
     sessionStorage.removeItem('afterLogin');
     if (/^\/app(\/[\w-]+){0,3}\/?$/.test(p)) return p;   // /app/fms-tasks/<fms>/<step> = 3 hisse
+    if (/^\/f\/\d+$/.test(p)) return p;                  // sheet wali file ka link
   } catch (e) {}
   return '/app';
 }
@@ -283,6 +297,44 @@ function afterLoginUrl() {
     if (r.ok) { window.location.replace(afterLoginUrl()); }
   } catch(e) {}
 })();
+
+// ── Google (Gmail) login ──
+(async function setupGoogle() {
+  try {
+    const cfg = await (await fetch('/api/auth/google-config')).json();
+    if (!cfg.clientId) return;
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => {
+      google.accounts.id.initialize({ client_id: cfg.clientId, callback: googleLogin });
+      google.accounts.id.renderButton(document.getElementById('googleBtn'),
+        { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: 280 });
+      document.getElementById('googleBox').style.display = 'block';
+    };
+    document.head.appendChild(s);
+  } catch (e) {}
+})();
+
+async function googleLogin(resp) {
+  const err = document.getElementById('err');
+  err.style.display = 'none';
+  try {
+    const r = await fetch('/api/login/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ credential: resp.credential })
+    });
+    const d = await r.json();
+    if (!r.ok) { err.textContent = d.error || 'Google login failed'; err.style.display = 'block'; return; }
+    if (d.token) localStorage.setItem('authToken', d.token);
+    window.location.replace(afterLoginUrl());
+  } catch (e) {
+    err.textContent = 'Server error. Please try again.';
+    err.style.display = 'block';
+  }
+}
 
 async function login(){
   const email    = document.getElementById('email').value.trim();

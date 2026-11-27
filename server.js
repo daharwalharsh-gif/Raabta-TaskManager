@@ -1,15 +1,27 @@
 require('dotenv').config();
 const express = require('express');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const path = require('path');
 const nodemailer = require('nodemailer');
 const cookieParser = require('cookie-parser');
 const { google } = require('googleapis');
+// Kise kya dikhe (HR, MIS, PC, Gold, Casting, Festival, Maintenance) -- sab isi file me
+const ACCESS = require('./access.config');
 
 const app = express();
+// npm test ise set karta hai -- tab server start nahi hota (dekho file ka aakhri hissa)
+const IS_TEST = process.env.RAABTA_TEST === '1';
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.SESSION_SECRET || 'taskmanager_secret_2026';
+// Login token isi secret se sign hota hai. Pehle .env me SESSION_SECRET na ho
+// to ek fixed shabd lagta tha jo is PUBLIC repo me likha tha -- us se koi bhi
+// apna admin token bana sakta tha. Ab set na ho to har start par naya random
+// secret banta hai (restart par sabko dobara login karna padta hai) aur
+// console me warning aati hai. Asli ilaaj: .env me SESSION_SECRET daalo.
+const JWT_SECRET = process.env.SESSION_SECRET || (() => {
+  console.error('  ⚠️  SESSION_SECRET .env me set nahi hai -- random secret laga diya. ' +
+    'Har restart par sabko dobara login karna padega. .env me SESSION_SECRET daalo.');
+  return require('crypto').randomBytes(32).toString('hex');
+})();
 const SHEET_ID = process.env.SHEET_ID || '1SlUOgq1QN70tbIdlNat_XEY4JYGHG3JQyyh3NBG_lYQ';
 
 app.use(cookieParser());
@@ -409,6 +421,17 @@ class MySqlDB {
   }
 
   async findWhere(table, filter) {
+    // Sirf id se dhoondhna ho to seedha wahi ek row lao. Pehle poori table
+    // (photo/file ka base64 bhi) memory me aati thi -- ek file kholne par
+    // saari uploads padhi jaati thin, aur uploads badhne par app crash hoti.
+    const keys = Object.keys(filter);
+    const c = this._cache[table];
+    const cacheFresh = c && (Date.now() - c.ts) < this.TTL;
+    if (!cacheFresh && keys.length === 1 && keys[0] === 'id' && /^\d+$/.test(String(filter.id).trim())) {
+      const [rows] = await this.pool.query(
+        'SELECT * FROM `' + table + '` WHERE id = ? LIMIT 1', [String(filter.id).trim()]);
+      return rows.map(r => this._stringifyRow(r));
+    }
     const all = await this.findAll(table);
     return all.filter(row =>
       Object.keys(filter).every(key =>
@@ -1812,6 +1835,14 @@ async function _waPassesToday(dateStr) {
   } catch (e) { return 0; }
 }
 
+// Daily reminder kin numbers ko NAHI jaata: reminderExcludePhones (bhejne wala
+// apna phone) + reminderMutePhones (sirf reminder band). Bhejna aur "kise
+// milega" wala diagnose dono yahi padhte hain, taaki dono hamesha mile.
+function reminderSkipPhones() {
+  return new Set([...(WA.reminderExcludePhones || []), ...(WA.reminderMutePhones || [])]
+    .map(normalizePhone).filter(Boolean));
+}
+
 async function runWhatsAppReminders(slotKey, force) {
   if (!WA.enabled) return { skipped: 'disabled' };
   // OFFICE HOURS GUARD (hard rule): reminders subah ke pehle slot se pehle
@@ -1897,7 +1928,7 @@ async function runWhatsAppReminders(slotKey, force) {
     // Harsh, 25 Aug: "ye number chhod kar" — 919999298678 khud bhejne wala
     // phone hai, khud ko hi reminder maar raha tha. Config ki list se skip.
     // reminderMutePhones: sirf daily reminder band (festival wish waise hi jaati hai).
-    const excludedPhones = new Set([...(WA.reminderExcludePhones || []), ...(WA.reminderMutePhones || [])].map(normalizePhone).filter(Boolean));
+    const excludedPhones = reminderSkipPhones();
     for (const uid of Object.keys(byUser)) {
       const user = userMap[uid];
       const phone = user && user.phone ? normalizePhone(user.phone) : '';
@@ -1917,7 +1948,11 @@ async function runWhatsAppReminders(slotKey, force) {
     // (PM) ka EK hi baar — chahe pass kitni bhi baar chale (time-change se
     // naya marker ban jaye, force ho, kuch bhi ho). Ref = rem_DATE_AM/PM,
     // outbox me wahi ref + wahi phone pehle se ho to us bande ko skip.
-    const halfDay = (parseInt(String(slotKey || istHour).slice(0, 2), 10) < 13) ? 'AM' : 'PM';
+    // slotKey = ghanta + 2 minute ("900", "1015", "1700"). Pehle pehle 2 akshar
+    // ko ghanta maante the -- "900" ka "90" banta tha aur 9 baje wala reminder
+    // PM gina jaata tha; subah admin ka button dabane par sabko dobara jaata.
+    const slotHour = slotKey ? Math.floor(parseInt(slotKey, 10) / 100) : istHour;
+    const halfDay = slotHour < 13 ? 'AM' : 'PM';
     const remRef = `rem_${dateStr}_${halfDay}`;
     let alreadyQueued = new Set();
     try {
@@ -2199,11 +2234,25 @@ async function requireAuth(req, res, next) {
   }
   const token = req.cookies?.token || req.headers['authorization']?.replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.session = { userId: decoded.userId, role: decoded.role, name: decoded.name };
-    next();
-  } catch (e) { res.status(401).json({ error: 'Invalid token' }); }
+  let decoded;
+  try { decoded = jwt.verify(token, JWT_SECRET); }
+  catch (e) { return res.status(401).json({ error: 'Invalid token' }); }
+  // Role har baar DB se -- token 7 din chalta hai. Pehle role token ke andar se
+  // aata tha: admin ko user banao ya bande ko delete karo, to bhi 7 din tak
+  // purani power chalti rehti thi.
+  let me;
+  try { me = await db.findOne('Users', { id: String(decoded.userId) }); }
+  catch (err) { return res.status(503).json({ error: 'Database connection failed — please retry: ' + err.message }); }
+  if (!me) return res.status(401).json({ error: 'Account nahi mila — dobara login karo' });
+  req.session = { userId: decoded.userId, role: me.role, name: me.name || decoded.name };
+  next();
+}
+// Token sahi ho to uska andar ka data, warna null. Un routes ke liye jo
+// bina login bhi khulte hain par login wale ko zyada dikhate hain.
+function tokenUser(req) {
+  const token = req.cookies?.token || req.headers['authorization']?.replace('Bearer ', '');
+  if (!token) return null;
+  try { return jwt.verify(token, JWT_SECRET); } catch (e) { return null; }
 }
 function requireAdmin(req, res, next) {
   if (req.session.role === 'admin') return next();
@@ -2216,7 +2265,7 @@ function requireAdminOrHod(req, res, next) {
 // MIS Report me SABKI report dekhne wale (admin ke alawa). Harsh, 17 Oct: Cssamritisharma@gmail.com.
 // Email se milate hain. Aage kisi ko dena ho to yahan email jod do. Dhyan: client ko ye
 // /api/me ke misAll flag se pata chalta hai (misAllowed).
-const MIS_ALL_EMAILS = ['cssamritisharma@gmail.com'];
+const MIS_ALL_EMAILS = ACCESS.misAllEmails;
 function misAllowedUser(user) {
   const em = String((user && user.email) || '').trim().toLowerCase();
   return !!em && MIS_ALL_EMAILS.includes(em);
@@ -2241,7 +2290,7 @@ function requireAdminOrPC(req, res, next) {
 // saath rehti hai taaki env set na ho ya usme typo ho to bhi HR ka access aur
 // leave ki mail na ruke. (Yahi tareeka CRM me pc@raabtajewels.com ke liye
 // pehle se use hota hai.)
-const DEFAULT_HR_EMAILS = ['hr@raabtajewels.com'];
+const DEFAULT_HR_EMAILS = ACCESS.hrEmails;
 function hrEmailList() {
   const fromEnv = String(process.env.HR_EMAIL || '').trim().toLowerCase();
   return [...new Set([...(fromEnv ? [fromEnv] : []), ...DEFAULT_HR_EMAILS])];
@@ -2329,18 +2378,92 @@ app.post('/api/login', async (req, res) => {
   try {
     await getDB();
     const { email, password } = req.body;
+    const key = String(email || '').trim().toLowerCase();
+    if (loginLocked(key))
+      return res.status(429).json({ error: 'Bahut baar galat password — 15 minute baad try karo' });
     const allUsers = await db.findAll('Users');
-    const user = allUsers.find(u => u.email && u.email.trim().toLowerCase() === (email || '').trim().toLowerCase());
-    if (!user || user.password !== password)
+    const user = allUsers.find(u => u.email && u.email.trim().toLowerCase() === key);
+    if (!user || user.password !== password) {
+      loginFailed(key);
       return res.status(401).json({ error: 'Invalid email or password' });
-    const token = jwt.sign(
-      { userId: parseInt(user.id), role: user.role, name: user.name },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-    const isProduction = process.env.NODE_ENV === 'production';
-    res.cookie('token', token, { httpOnly: true, secure: isProduction, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 });
-    res.json({ id: parseInt(user.id), name: user.name, email: user.email, role: user.role, token });
+    }
+    _loginFails.delete(key);
+    issueLogin(res, user);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Galat password ki ginti, email ke hisaab se: 15 min me 10 galat = 15 min ruko.
+// Bina iske koi script laakhon password try kar sakti thi. Ek hi process
+// (Hostinger) hai, isliye memory me rakhna kaafi hai; restart par ginti saaf.
+const LOGIN_MAX_FAILS = 10, LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const _loginFails = new Map();   // email -> { n, first }
+function loginLocked(key) {
+  const f = _loginFails.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > LOGIN_WINDOW_MS) { _loginFails.delete(key); return false; }
+  return f.n >= LOGIN_MAX_FAILS;
+}
+function loginFailed(key) {
+  const now = Date.now();
+  for (const [k, f] of _loginFails) if (now - f.first > LOGIN_WINDOW_MS) _loginFails.delete(k);
+  const f = _loginFails.get(key);
+  if (f) f.n++; else _loginFails.set(key, { n: 1, first: now });
+}
+
+// Password aur Google -- dono login yahin se token/cookie dete hain
+function issueLogin(res, user) {
+  const token = jwt.sign(
+    { userId: parseInt(user.id), role: user.role, name: user.name },
+    JWT_SECRET,
+    { expiresIn: '7d' }
+  );
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.cookie('token', token, { httpOnly: true, secure: isProduction, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 });
+  res.json({ id: parseInt(user.id), name: user.name, email: user.email, role: user.role, token });
+}
+
+// ── GOOGLE (GMAIL) SE LOGIN ──
+// Google Cloud Console ka "OAuth Client ID" .env ke GOOGLE_CLIENT_ID me daalo.
+// Set na ho to login page par Google ka button aata hi nahi -- baaki sab same.
+// Naya account KABHI nahi banta: Gmail kisi user ki Email ya Notification
+// Email se milni chahiye (dono sirf admin badal sakta hai). Ek Gmail kai users
+// ki Notification Email ho (shared inbox) to Google login mana -- warna pata
+// nahi kis account me bhejein.
+const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+
+app.get('/api/auth/google-config', (req, res) => {
+  res.json({ clientId: GOOGLE_CLIENT_ID || null });
+});
+
+app.post('/api/login/google', async (req, res) => {
+  try {
+    if (!GOOGLE_CLIENT_ID) return res.status(400).json({ error: 'Google login abhi chalu nahi hai' });
+    const credential = String((req.body || {}).credential || '');
+    if (!credential) return res.status(400).json({ error: 'Google se jawab nahi mila, dobara try karo' });
+    let payload;
+    try {
+      const ticket = await new google.auth.OAuth2(GOOGLE_CLIENT_ID)
+        .verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
+      payload = ticket.getPayload() || {};
+    } catch (e) {
+      return res.status(401).json({ error: 'Google login verify nahi hua, dobara try karo' });
+    }
+    const gmail = String(payload.email || '').trim().toLowerCase();
+    if (!gmail || !payload.email_verified) return res.status(401).json({ error: 'Google account ki email verified nahi hai' });
+
+    await getDB();
+    const all = await db.findAll('Users');
+    const norm = v => String(v || '').trim().toLowerCase();
+    let matches = all.filter(u => norm(u.email) === gmail);
+    if (!matches.length) matches = all.filter(u => norm(u.notification_email) === gmail);
+    if (matches.length > 1) {
+      return res.status(409).json({ error: `${gmail} kai users se judi hai -- Email aur Password se login karo` });
+    }
+    if (!matches.length) {
+      return res.status(403).json({ error: `${gmail} kisi account se judi nahi hai. Admin se kaho ki Users page par aapki Email ya Notification Email me ye Gmail daal de.` });
+    }
+    console.log(`  Google login: user id ${matches[0].id}`);
+    issueLogin(res, matches[0]);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -2375,6 +2498,8 @@ app.get('/api/me', requireAuth, async (req, res) => {
       goldSystem: goldAllowed(user),
       castingSystem: castingAllowed(user),
       misAll: misAllowedUser(user),
+      // PC (CRM) tab -- list access.config.js me (pehle app.html me bhi alag likhi thi)
+      pcTab: user.role === 'admin' || PC_EMAILS.includes(String(user.email || '').trim().toLowerCase()),
       // Festival Themes ka menu -- sirf FESTIVAL_OWNER_EMAILS wale (server bhi yahi jaanchta hai)
       festOwner: festOwnerAllowed(user),
       maintView: maintAccessFor(user).view,
@@ -2661,10 +2786,10 @@ app.get('/api/tasks', requireAuth, async (req, res) => {
 });
 
 // PC tab kaun dekh sakta hai. Admin ko hamesha; aur in emails ko, chahe
-// unka role normal 'user' ho. Naya banda dena ho to bas yahan naam jodo
-// (frontend ki list bhi isi ke saath badalni hai — PC_EMAILS).
+// unka role normal 'user' ho. Naya banda dena ho to access.config.js ki
+// pcEmails me jodo (app.html ise /api/me ke pcTab se padhta hai).
 // Harsh, 9 Sep 2026: Nishant ko bhi PC tab dena hai.
-const PC_EMAILS = ['pc@raabtajewels.com', 'nishant@raabtajewels.com'];
+const PC_EMAILS = ACCESS.pcEmails;
 
 // CRM data — SABHI doers ke pending/revised tasks (delegation + checklist).
 app.get('/api/crm/tasks', requireAuth, async (req, res) => {
@@ -6654,7 +6779,7 @@ app.delete('/api/holidays/:id', requireAuth, requireAdmin, async (req, res) => {
 // Kaun chala sakta hai: sirf FESTIVAL_OWNER_EMAILS (comma se kai). Env set
 // na ho to Harsh + Akhilesh. Menu chhupana kaafi nahi -- har admin endpoint
 // par yahin jaanch hoti hai.
-const FESTIVAL_OWNER_DEFAULT = ['harsh@gmail.com', 'akhileshvyas@e-marketingtech.in'];
+const FESTIVAL_OWNER_DEFAULT = ACCESS.festivalOwnerEmails;
 function festOwnerEmails() {
   const env = String(process.env.FESTIVAL_OWNER_EMAILS || '')
     .split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
@@ -6980,16 +7105,20 @@ app.get('/api/profile', requireAuth, async (req, res) => {
 app.put('/api/profile', requireAuth, async (req, res) => {
   try {
     const uid = req.session.userId;
-    const { name, email, notification_email, phone, currentPassword, newPassword, profileImage } = req.body;
+    // Naam, email, notification_email yahan se NAHI badalte -- sirf admin
+    // (Users page). HR, Gold, MIS, Festival ka access email se aur Maintenance
+    // ka naam se milta hai; pehle koi bhi apni email "hr@raabtajewels.com" ya
+    // naam "Ashok" kar ke wo access le sakta tha.
+    const { phone, currentPassword, newPassword, profileImage } = req.body;
     if (currentPassword) {
       const user = await db.findOne('Users', { id: String(uid) });
       if (currentPassword !== user.password)
         return res.status(400).json({ error: 'Current password is incorrect' });
-      const upd = { name, email, notification_email: notification_email || '', phone: phone || '' };
+      const upd = { phone: phone || '' };
       if (newPassword) upd.password = newPassword;
       await db.update('Users', String(uid), upd);
     } else {
-      await db.update('Users', String(uid), { name, email, notification_email: notification_email || '', phone: phone || '' });
+      await db.update('Users', String(uid), { phone: phone || '' });
     }
     if (profileImage !== undefined) await db.update('Users', String(uid), { profile_image: profileImage || '' });
     res.json({ success: true });
@@ -8504,8 +8633,10 @@ async function fmsSyncAll() {
     }
   } catch (e) { console.error('FMS sync all:', e.message); }
 }
-setTimeout(fmsSyncAll, 60 * 1000);
-setInterval(fmsSyncAll, 60 * 60 * 1000);
+if (!IS_TEST) {
+  setTimeout(fmsSyncAll, 60 * 1000);
+  setInterval(fmsSyncAll, 60 * 60 * 1000);
+}
 const fmsSyncInfo = st => st ? { at: st.at || 0, added: st.added || 0, error: st.error || '' } : null;
 
 // ── Step 1 ORDER ENTRY: saare order (online + manual) ek jagah ──
@@ -8757,6 +8888,8 @@ app.post('/api/fms-uploads', requireAuth, async (req, res) => {
     const mime = String(mimeType || '');
     if (!spec.mimes.some(p => mime.startsWith(p)))
       return res.status(400).json({ error: `Sirf ${spec.label} file allowed hai` });
+    // SVG "image" ke andar script chal sakti hai -- isliye mana
+    if (!fmsInlineSafe(mime)) return res.status(400).json({ error: 'Ye file type allowed nahi hai (SVG nahi chalega)' });
 
     // base64 payload size (data:...;base64,XXXX) — 4 base64 chars = 3 bytes
     const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -8787,9 +8920,23 @@ app.post('/api/fms-uploads', requireAuth, async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Sirf yahi type browser me seedhe khulte hain. Baaki (SVG, HTML ...) download
+// hote hain -- warna file ke andar ki script app ki site par chal jaati.
+function fmsInlineSafe(mime) {
+  return /^(image\/(png|jpe?g|gif|webp|bmp|tiff|avif|heic|heif)|video\/[\w.+-]+|application\/pdf)$/i.test(String(mime || ''));
+}
+
 // GET /f/:id — uploaded file kholo (sheet ke link se click karne par)
+// Login zaroori: id 1, 2, 3 ... ginti me hai, bina login koi bhi saari files
+// gin-gin ke utha leta.
 app.get('/f/:id', async (req, res) => {
   try {
+    if (!tokenUser(req)) {
+      // Login page par bhejo; login ke baad wapas isi file par (index.html ka afterLoginUrl)
+      return res.status(401).send('<p style="font-family:sans-serif">Login page khul raha hai… ' +
+        '<a href="/">yahan click karo</a> agar na khule.</p><script>' +
+        'try{sessionStorage.setItem("afterLogin",location.pathname)}catch(e){}location.replace("/")</script>');
+    }
     const d = await getDB();
     const row = await d.findOne('FMS_Uploads', { id: String(req.params.id) });
     if (!row) return res.status(404).send('File not found');
@@ -8797,8 +8944,15 @@ app.get('/f/:id', async (req, res) => {
     const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
     if (!b64) return res.status(404).send('File empty');
     const buf = Buffer.from(b64, 'base64');
-    res.setHeader('Content-Type', row.mime_type || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `inline; filename="${String(row.file_name || 'file').replace(/"/g, '')}"`);
+    const inline = fmsInlineSafe(row.mime_type);
+    res.setHeader('Content-Type', inline ? row.mime_type : 'application/octet-stream');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Hindi/emoji wala naam seedha header me daalo to Node error deta hai aur
+    // link khulta hi nahi -- isliye ASCII naam + asli naam (filename*) dono
+    const fname = String(row.file_name || 'file');
+    const asciiName = fname.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '') || 'file';
+    res.setHeader('Content-Disposition',
+      `${inline ? 'inline' : 'attachment'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fname)}`);
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.send(buf);
   } catch (err) { res.status(500).send('Error: ' + err.message); }
@@ -9518,7 +9672,7 @@ async function reminderWho() {
     });
     const userMap = {};
     users.forEach(u => { userMap[String(u.id)] = u; });
-    const excluded = new Set([...(WA.reminderExcludePhones || []), ...(WA.reminderMutePhones || [])].map(normalizePhone).filter(Boolean));
+    const excluded = reminderSkipPhones();
 
     const milega = [], binaPhone = [], chhoda = [], userHiNahi = [];
     Object.keys(byUser).forEach(uid => {
@@ -9828,7 +9982,8 @@ async function checklistDateHealth() {
 
 // Ulti date ka hisaab -- sirf padhta hai: na message bhejta hai, na kuch
 // badalta hai. Naam ke alawa task ka koi text bahar nahi jaata.
-app.get('/api/cron/date-check', async (req, res) => {
+// Isme doer ke naam aate hain, isliye ab sirf admin login se (pehle khula tha)
+app.get('/api/cron/date-check', requireAuth, requireAdmin, async (req, res) => {
   try {
     const ab = await scanUltiDates();
     res.json({
@@ -9847,6 +10002,11 @@ app.get('/api/cron/date-check', async (req, res) => {
 
 app.get('/api/cron/wa-reminders', async (req, res) => {
   try {
+    // Ye link bina login khulta hai (GitHub Actions roz subah isi se app
+    // jagata hai, aur uska jawab public Actions log me chhapta hai). Naam,
+    // phone, task ki detail wale diagnose sirf ADMIN ke login se milte hain.
+    const diag = (tokenUser(req) || {}).role === 'admin';
+    const q = diag ? req.query : {};
     if (!WA.enabled || !WA.url || !WA.apiKey) return res.json({ skipped: 'not-configured' });
     const ist = new Date(Date.now() + 330 * 60000);
     const istTime = ist.toISOString().replace('T', ' ').slice(0, 16) + ' IST';
@@ -9856,16 +10016,16 @@ app.get('/api/cron/wa-reminders', async (req, res) => {
       return res.json({
         skipped: 'monday', now: istTime,
         checklistDateHealth: await checklistDateHealth(),
-        checklistOdd: await checklistOddSample(6),
-        checklistPeek: req.query.peek ? await checklistPeek(String(req.query.peek)) : undefined,
-        orphanDoers: req.query.orphans ? await orphanDoers() : undefined,
-        doerMismatch: req.query.mismatch ? await doerMismatch() : undefined,
-        casting: req.query.casting ? await castingProbe(await getDB()) : undefined,
-        doerJhaank: req.query.doer ? await doerJhaank(String(req.query.doer)) : undefined,
-        taskKaHisaab: req.query.task ? await taskKaHisaab(String(req.query.task)) : undefined,
-        reminderWho: req.query.who ? await reminderWho() : undefined,
-        delegationAudit: req.query.deleg ? await delegationAudit() : undefined,
-        tableCols: req.query.cols ? await tableCols() : undefined,
+        checklistOdd: diag ? await checklistOddSample(6) : undefined,
+        checklistPeek: q.peek ? await checklistPeek(String(q.peek)) : undefined,
+        orphanDoers: q.orphans ? await orphanDoers() : undefined,
+        doerMismatch: q.mismatch ? await doerMismatch() : undefined,
+        casting: q.casting ? await castingProbe(await getDB()) : undefined,
+        doerJhaank: q.doer ? await doerJhaank(String(q.doer)) : undefined,
+        taskKaHisaab: q.task ? await taskKaHisaab(String(q.task)) : undefined,
+        reminderWho: q.who ? await reminderWho() : undefined,
+        delegationAudit: q.deleg ? await delegationAudit() : undefined,
+        tableCols: q.cols ? await tableCols() : undefined,
         checklistDateFix: await appStateValue('checklist_blank_date_fix_v3'),
         checklistFormatFix: await appStateValue('checklist_date_format_fix_v2'),
         orphanCleanup: await appStateValue('orphan_open_tasks_removed_v1'),
@@ -9939,16 +10099,16 @@ app.get('/api/cron/wa-reminders', async (req, res) => {
       checklistFormatFix: await appStateValue('checklist_date_format_fix_v2'),
       orphanCleanup: await appStateValue('orphan_open_tasks_removed_v1'),
       checklistDateHealth: dateHealth,
-      checklistOdd: await checklistOddSample(6),
-      checklistPeek: req.query.peek ? await checklistPeek(String(req.query.peek)) : undefined,
-      orphanDoers: req.query.orphans ? await orphanDoers() : undefined,
-      doerMismatch: req.query.mismatch ? await doerMismatch() : undefined,
-      casting: req.query.casting ? await castingProbe(await getDB()) : undefined,
-      doerJhaank: req.query.doer ? await doerJhaank(String(req.query.doer)) : undefined,
-      taskKaHisaab: req.query.task ? await taskKaHisaab(String(req.query.task)) : undefined,
-      reminderWho: req.query.who ? await reminderWho() : undefined,
-      delegationAudit: req.query.deleg ? await delegationAudit() : undefined,
-      tableCols: req.query.cols ? await tableCols() : undefined,
+      checklistOdd: diag ? await checklistOddSample(6) : undefined,
+      checklistPeek: q.peek ? await checklistPeek(String(q.peek)) : undefined,
+      orphanDoers: q.orphans ? await orphanDoers() : undefined,
+      doerMismatch: q.mismatch ? await doerMismatch() : undefined,
+      casting: q.casting ? await castingProbe(await getDB()) : undefined,
+      doerJhaank: q.doer ? await doerJhaank(String(q.doer)) : undefined,
+      taskKaHisaab: q.task ? await taskKaHisaab(String(q.task)) : undefined,
+      reminderWho: q.who ? await reminderWho() : undefined,
+      delegationAudit: q.deleg ? await delegationAudit() : undefined,
+      tableCols: q.cols ? await tableCols() : undefined,
       status: slot
         ? (sentToday ? 'is slot ka reminder aaj ja chuka hai' : 'slot-window-me-hai (pass chal raha)')
         : 'outside-slot-window',
@@ -10010,7 +10170,7 @@ const CASTING_TABS = {
 // Admin ko hamesha, aur is list wale logon ko. Harsh, 15 Oct: Gurjeet aur
 // Bappi Ji. Email se milate hain (naam badal sakta hai). Aage kisi ko dena ho
 // to yahan email jod do. Dhyan: Google Form ka link sirf admin badal sakta hai.
-const CASTING_EMAILS = ['gurjeet-inventory@raabtajewels.com', 'shekhakram655@gmail.com'];
+const CASTING_EMAILS = ACCESS.castingEmails;
 function castingAllowed(user) {
   if (String((user && user.role) || '') === 'admin') return true;
   const em = String((user && user.email) || '').trim().toLowerCase();
@@ -10420,7 +10580,7 @@ function goldNum(v) {
 // (ashok@raabtajewels.com). Email se milate hain, naam se
 // nahi: naam badal sakta hai, email nahi. Aage kisi aur ko dena ho to bas
 // yahan email jod do (app.html ka nav flag server ke isi jawab se chalta hai).
-const GOLD_EMAILS = ['gurjeet-inventory@raabtajewels.com', 'ashok@raabtajewels.com'];
+const GOLD_EMAILS = ACCESS.goldEmails;
 function goldAllowed(user) {
   if (String((user && user.role) || '') === 'admin') return true;
   const em = String((user && user.email) || '').trim().toLowerCase();
@@ -10599,7 +10759,7 @@ const MAINT_DEP_TAB = 'Deposits';
 
 // Maintenance 2 ke naam. Withdraw ke waqt in me se koi chuna jaye to entry
 // Maintenance 2 me jaati hai (alag hisaab). Naam badalne ho to sirf yahan.
-const MAINT_PERSONS = ['Bappi ji', 'Bajji ji'];
+const MAINT_PERSONS = ACCESS.maintPersons;
 
 // Kaun kya dekh sakta hai (Harsh, 29 Aug):
 //   admin  -> dono view (Maintenance + Maintenance 2)
@@ -10623,7 +10783,7 @@ function maintAccessFor(user) {
   // tha; Harsh (10 Oct) ne Gurjeet ko bhi jodne ko kaha --
   // gurjeet-inventory@raabtajewels.com. Naam ya email me ye shabd mil jaye to
   // Maintenance ka sidebar aur page khul jata hai.
-  const MAINT_MAIN_LOG = ['ashok', 'gurjeet'];
+  const MAINT_MAIN_LOG = ACCESS.maintMainLog;
   if (MAINT_MAIN_LOG.some(k => hay.includes(k))) return { view: 'main', person: '' };
   return { view: '', person: '' };
 }
@@ -11209,20 +11369,6 @@ app.get('/api/admin/test-email', requireAuth, requireAdmin, async (req, res) => 
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get('/api/debug', async (req, res) => {
-  try {
-    const database = await getDB();
-    const users = await database.findAll('Users');
-    res.json({
-      time: new Date().toISOString(),
-      db: { connected: true, type: 'Google Sheets' },
-      users: users.map(u => ({ id: u.id, name: u.name, role: u.role, department: u.department }))
-    });
-  } catch (e) {
-    res.json({ time: new Date().toISOString(), db: { connected: false, error: e.message } });
-  }
-});
-
 // ══════════════════════════════════════════════════════
 // PAGES
 // ══════════════════════════════════════════════════════
@@ -11264,7 +11410,8 @@ async function seedAdminIfNeeded() {
   }
 }
 
-(async () => {
+// Test (npm test) me server start nahi hota -- na DB, na timer, na port
+if (!IS_TEST) (async () => {
   try {
     // Start background DB connection
     getDB()
@@ -11334,3 +11481,6 @@ async function seedAdminIfNeeded() {
     }
   }
 })();
+
+// Sirf test ke liye (test/*.test.js): fake DB lagao aur andar ke functions chalao
+module.exports = { app, _test: { setDB: d => { db = d; }, WA, runWhatsAppReminders, reminderSkipPhones } };

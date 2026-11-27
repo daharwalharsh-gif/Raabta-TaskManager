@@ -2488,11 +2488,11 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
 
       <div class="alert success" id="profileSuccess"></div>
       <div class="alert error" id="profileError"></div>
-      <div class="form-group"><label>Full Name</label><input type="text" id="pName"/></div>
-      <div class="form-group"><label>Email Address</label><input type="email" id="pEmail"/></div>
+      <div class="form-group"><label>Full Name <span style="color:#64748b;font-weight:400;font-size:12px">(sirf admin badal sakta hai)</span></label><input type="text" id="pName" readonly style="background:#f1f5f9;color:#64748b"/></div>
+      <div class="form-group"><label>Email Address <span style="color:#64748b;font-weight:400;font-size:12px">(sirf admin badal sakta hai)</span></label><input type="email" id="pEmail" readonly style="background:#f1f5f9;color:#64748b"/></div>
       <div class="form-group">
-        <label>Notification Email <span style="color:#64748b;font-weight:400;font-size:12px">(real Gmail/Outlook for task notifications)</span></label>
-        <input type="email" id="pNotifEmail" placeholder="yourrealemail@gmail.com"/>
+        <label>Notification Email <span style="color:#64748b;font-weight:400;font-size:12px">(badalni ho to admin se kaho)</span></label>
+        <input type="email" id="pNotifEmail" readonly style="background:#f1f5f9;color:#64748b"/>
       </div>
       <div class="form-group"><label>Phone Number</label><input type="tel" id="pPhone" placeholder="Enter phone number"/></div>
       <div class="section-title">Change Password</div>
@@ -4396,6 +4396,14 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
 </div>
 
 <script>
+// User ka likha text (comment, task, naam) HTML me daalne se pehle safe karo.
+// Bina iske koi comment me <img onerror=...> likh ke admin ke browser me
+// script chala sakta tha. Pehle script me hai taaki har jagah mile.
+function escH(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 // ── "Aaj" kaun si taarikh hai ──────────────────────────────────────
 // toISOString() HAMESHA UTC deta hai, aur IST UTC se 5:30 aage hai. Matlab
 // raat 12 se subah 5:30 ke beech wo PICHHLI taarikh bolta hai. Isse do tarah
@@ -4468,11 +4476,11 @@ function renderDbmTable() {
   const rows = filtered.map(t => {
     const isOverdue = t.status === 'pending' && t.due_date && t.due_date < today;
     return `<tr>
-      <td style="font-size:13px">${t.description||'—'}</td>
+      <td style="font-size:13px">${escH(t.description)||'—'}</td>
       <td style="white-space:nowrap;font-size:13px">${t.assignedToName||'—'}</td>
       <td style="white-space:nowrap;font-size:12px;color:#64748b">${fmtDate(t.assigned_on||'')||'—'}</td>
       <td style="white-space:nowrap;font-size:12px">${fmtDate(t.due_date||'')||'—'}${isOverdue?' <span style="color:#dc2626;font-weight:600;font-size:10px">⏰ Overdue</span>':''}</td>
-      <td style="font-size:12px;color:#64748b">${t.remarks||'—'}</td>
+      <td style="font-size:12px;color:#64748b">${escH(t.remarks)||'—'}</td>
       <td><span class="status-badge ${t.status}">${t.status==='revised'?'Revision':t.status.charAt(0).toUpperCase()+t.status.slice(1)}</span></td>
     </tr>`;
   }).join('');
@@ -5398,11 +5406,8 @@ async function init() {
     if (ME.role === 'admin' || ME.role === 'hod' || ME.role === 'pc') {
       document.getElementById('nav-records').style.display = 'flex';
     }
-    // PC tab — admin ko hamesha, aur in emails ko (chahe role 'user' ho).
-    // Server par bhi yahi list hai (PC_EMAILS) — dono saath badalni hain,
-    // warna tab to dikhega par data 403 de dega.
-    const PC_EMAILS = ['pc@raabtajewels.com', 'nishant@raabtajewels.com'];
-    if (ME.role === 'admin' || PC_EMAILS.includes((ME.email || '').trim().toLowerCase())) {
+    // PC tab — server batata hai (/api/me ka pcTab, list access.config.js me)
+    if (ME.role === 'admin' || ME.pcTab) {
       document.getElementById('nav-crm').style.display = 'flex';
     }
     // Gold System — server tay karta hai (goldAllowed). Purane deploy me
@@ -6040,7 +6045,7 @@ async function loadChecklistNotifications() {
           ? `📋 You have to do this — ${tag}`
           : `📋 ${t.assignedToName || 'User'} — ${tag}`;
         return `<div style="padding:10px 14px;border-bottom:1px solid #f1f5f9;">
-          <div style="font-size:13px;color:#1e293b;font-weight:600;">${t.description || '—'}${freqBadge}</div>
+          <div style="font-size:13px;color:#1e293b;font-weight:600;">${escH(t.description) || '—'}${freqBadge}</div>
           <div style="font-size:11px;color:#64748b;margin-top:3px;">${sub}</div>
         </div>`;
       }).join('') : `<div style="padding:18px 14px;text-align:center;color:#94a3b8;font-size:13px;">No checklist tasks due 🎉</div>`;
@@ -6124,7 +6129,7 @@ function switchDashStatusTab(tab) {
   const list = _dashStatusTasks.filter(t => t.type === tab);
   document.getElementById('dashStatusModalBody').innerHTML = list.length ? list.map(t => `
     <div style="padding:10px 4px;border-bottom:1px solid #f1f5f9">
-      <div style="font-size:13px;font-weight:600;color:#1e293b">${t.description || '—'}</div>
+      <div style="font-size:13px;font-weight:600;color:#1e293b">${escH(t.description) || '—'}</div>
       <div style="font-size:11px;color:#64748b;margin-top:2px">${_dashStatusShowDoer && t.assignedToName ? `Doer: <b>${t.assignedToName}</b> &nbsp;•&nbsp; ` : ''}Due: ${fmtDate(t.due_date || '') || '—'} &nbsp;•&nbsp; Priority: ${t.priority || 'low'}${t.remarks ? ` &nbsp;•&nbsp; ${t.remarks}` : ''}</div>
     </div>`).join('')
     : `<div style="padding:24px;text-align:center;color:#94a3b8;font-size:13px">No ${tab} tasks 🎉</div>`;
@@ -6443,7 +6448,7 @@ function renderDashTable(tasks, type) {
   tbody.innerHTML = allPending.map(t=>`
     <tr>
       <td style="white-space:nowrap">${typeBadge(t)}</td>
-      <td>${t.description||t.desc}${t.status==='revised' ? ' <span style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;background:#fffbeb;color:#d97706;border:1px solid #fde68a">Revised</span>' : ''}</td>
+      <td>${escH(t.description||t.desc)}${t.status==='revised' ? ' <span style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;background:#fffbeb;color:#d97706;border:1px solid #fde68a">Revised</span>' : ''}</td>
       <td>${(isAdmin||isPC)?t.assignedToName:t.assignedByName}</td>
       <td>${fmtDate(t.due_date||t.date)}</td>
       <td>${t.type!=='checklist' ? `<span class="priority-badge ${t.priority||'low'}">${t.priority||'low'}</span>` : '—'}</td>
@@ -6853,12 +6858,12 @@ function renderTaskRow(t, isAdmin) {
   }
   return `<tr${wasReported ? ' class="row-reported" title="Doer ne report bheji thi — Reopen ke baad wapas Pending"' : ''}>
       <td class="t-action" style="white-space:nowrap">${actionBtns}</td>
-      <td class="t-desc">${t.description||''}${t.report_note ? ` <span style="font-size:10px;color:#c2410c">📝 ${t.report_note}</span>` : ''}</td>
+      <td class="t-desc">${escH(t.description)}${t.report_note ? ` <span style="font-size:10px;color:#c2410c">📝 ${escH(t.report_note)}</span>` : ''}</td>
       <td class="t-doer${t.assignedToName ? '' : ' t-blank'}" data-lbl="Doer">${t.assignedToName||''}</td>
       <td class="t-assignee${t.assignedByName ? '' : ' t-blank'}" data-lbl="Assignee">${t.assignedByName||''}</td>
       <td class="t-on${t.assigned_on ? '' : ' t-blank'}" data-lbl="Assigned On" style="white-space:nowrap;font-size:12px;color:#64748b">${fmtDate(t.assigned_on||'')||'—'}</td>
       <td class="t-due" data-lbl="Due Date" style="white-space:nowrap">${fmtDate(t.due_date||'')||''}</td>
-      <td class="t-remarks${t.remarks ? '' : ' t-blank'}" data-lbl="Remarks" style="color:#64748b">${t.remarks||'—'}</td>
+      <td class="t-remarks${t.remarks ? '' : ' t-blank'}" data-lbl="Remarks" style="color:#64748b">${escH(t.remarks)||'—'}</td>
       <td class="t-status"><span class="status-badge ${t.status}">${statusLabel}</span>${byLine}</td>
     </tr>`;
 }
@@ -7140,7 +7145,7 @@ async function viewReportAttachments(id) {
   if (r && r.error) { body.innerHTML = `<div style="padding:16px;color:#dc2626">⚠️ ${r.error}</div>`; return; }
   const att = (r && r.attachments) || {};
   let html = '';
-  if (r.note) html += `<div style="padding:8px 10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#c2410c;margin-bottom:12px">📝 ${r.note}</div>`;
+  if (r.note) html += `<div style="padding:8px 10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#c2410c;margin-bottom:12px">📝 ${escH(r.note)}</div>`;
   if (att.image) html += `<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:600;color:#64748b;margin-bottom:6px">Image</div><img src="${att.image}" style="max-width:100%;border-radius:8px;border:1px solid #e2e8f0"/></div>`;
   if (att.pdf) html += `<div style="margin-bottom:8px"><div style="font-size:12px;font-weight:600;color:#64748b;margin-bottom:6px">PDF</div><a href="${att.pdf}" target="_blank" download="${att.pdfName || 'report.pdf'}" class="btn btn-outline btn-sm" style="color:#dc2626;border-color:#fecaca">📄 ${att.pdfName || 'Open PDF'}</a></div>`;
   if (!html) html = '<div style="padding:16px;text-align:center;color:#94a3b8">Koi attachment nahi</div>';
@@ -7415,13 +7420,13 @@ async function loadComments(taskId, taskType) {
   container.innerHTML = comments.map(c => `
     <div class="comment-item">
       <div class="comment-header">
-        <span class="comment-author">👤 ${c.userName}</span>
+        <span class="comment-author">👤 ${escH(c.userName)}</span>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="comment-time">${new Date(c.created_at).toLocaleString('en-IN')}</span>
           <button class="action-btn delete" style="padding:2px 7px;font-size:10px" onclick="deleteComment(${c.id})">✕</button>
         </div>
       </div>
-      <div class="comment-text">${c.comment}</div>
+      <div class="comment-text">${escH(c.comment)}</div>
     </div>`).join('');
   container.scrollTop = container.scrollHeight;
 }
@@ -8316,7 +8321,7 @@ function apprRowHtml(a, isAdminOrPC, showEmp) {
               <tr>
                 ${showEmp ? `<td style="font-weight:600">${a.requestedByName}</td>` : ''}
                 ${isAdminOrPC ? `<td style="color:#64748b;font-size:12px">${a.requestedToName}</td>` : ''}
-                <td>${a.description||'—'}</td>
+                <td>${escH(a.description)||'—'}</td>
                 <td><span class="status-badge ${a.action_type}">${a.action_type==='completed'?'✅ Mark Complete':a.action_type==='pending'?'🆕 New Task':a.action_type==='report'?'📤 Done — Report Approval':'🔄 Revision'}</span></td>
                 <td style="color:#64748b;font-size:12px">${new Date(a.created_at).toLocaleDateString('en-IN')}</td>
                 <td>
@@ -8456,9 +8461,9 @@ async function loadLeaves() {
             ${isAdminOrPC ? `<td style="font-weight:600">${l.userName || '—'}</td>` : ''}
             <td style="white-space:nowrap">${fmtDate(l.from_date) || '—'}</td>
             <td style="white-space:nowrap">${fmtDate(l.to_date) || '—'}</td>
-            <td>${l.reason || '—'}</td>
+            <td>${escH(l.reason) || '—'}</td>
             <td>${badge(l.status)}</td>
-            <td style="color:#64748b;font-size:12px">${l.note || '—'}</td>
+            <td style="color:#64748b;font-size:12px">${escH(l.note) || '—'}</td>
             ${isAdminOrPC ? `<td style="white-space:nowrap">${l.status === 'pending'
               ? `<button class="action-btn done" onclick="handleLeave(${l.id},'approved')">Approve</button>
                  <button class="action-btn delete" style="margin-left:6px" onclick="handleLeave(${l.id},'rejected')">Reject</button>`
@@ -8791,7 +8796,7 @@ async function ftLoadNotify() {
     <tbody>${rules.map(x => `<tr style="border-top:1px solid #f1f5f9;${x.enabled ? '' : 'opacity:.5'}">
       <td style="padding:6px 4px;white-space:nowrap"><b>COL ${x.watchCol}</b> = ${x.matchValue || '<i>kuch bhi</i>'}</td>
       <td style="padding:6px 4px;white-space:nowrap">${x.person || '—'}<br><span style="color:#94a3b8;font-size:11px">${x.phone}</span></td>
-      <td style="padding:6px 4px;color:#475569">${x.message}</td>
+      <td style="padding:6px 4px;color:#475569">${escH(x.message)}</td>
       <td style="padding:6px 4px;color:#64748b">${x.sentCount}</td>
       <td style="padding:6px 4px;white-space:nowrap">
         <button class="action-btn" style="padding:3px 8px;font-size:11px;background:${x.enabled ? '#fef3c7' : '#dcfce7'};color:${x.enabled ? '#92400e' : '#15803d'}"
@@ -10446,7 +10451,7 @@ function renderCRM() {
     const isToday = k === todayStr;
     const todayTag = isToday ? ' <span style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;background:#fffbeb;color:#d97706;border:1px solid #fde68a">Today</span>' : '';
     return `<tr>
-      <td>${t.description || '—'}</td>
+      <td>${escH(t.description) || '—'}</td>
       <td style="color:#64748b">${t.assignedByName || '—'}</td>
       <td style="white-space:nowrap;${overdue ? 'color:#dc2626;font-weight:700' : ''}">${fmtDate(t.due_date || '') || '—'}${overdue ? ' ⚠️' : ''}${todayTag}</td>
       <td>${t.priority || 'low'}</td>
@@ -12552,7 +12557,7 @@ async function openMISDetail(userId, userName) {
 
   const taskRows = (data.tasks||[]).map(t => `
     <tr>
-      <td>${t.description}</td>
+      <td>${escH(t.description)}</td>
       <td style="color:#64748b;font-size:12px">${t.assigned_by_name||'—'}</td>
       <td style="white-space:nowrap;font-size:12px">${fmtDate(t.due_date)}</td>
       <td><span class="status-badge ${t.status}">${t.status==='revised'?'Revision Requested':t.status.charAt(0).toUpperCase()+t.status.slice(1)}</span></td>
@@ -12851,7 +12856,7 @@ async function openAllMISDetail(userId, userName) {
 
   const makeTaskRows = (tasks, showRevised) => tasks.map(t => `
     <tr>
-      <td style="font-size:12px">${t.description}</td>
+      <td style="font-size:12px">${escH(t.description)}</td>
       <td style="color:#64748b;font-size:11px;white-space:nowrap">${fmtDate(t.due_date)}</td>
       <td><span class="status-badge ${t.status}">${t.status === 'revised' ? 'Revision' : t.status.charAt(0).toUpperCase()+t.status.slice(1)}</span></td>
       <td>${t.status==='pending' && t.due_date < today ? '<span style="font-size:10px;color:#dc2626;font-weight:600">⏰ Overdue</span>' : ''}</td>
@@ -13472,7 +13477,7 @@ async function syncFMSData() {
     <div style="overflow-x:auto;max-height:300px;overflow-y:auto">
       <table style="font-size:12px;border-collapse:collapse;width:100%">
         <thead><tr>${r.headers.map(h=>`<th style="padding:4px 8px;background:#e8f5e9;border:1px solid #bbf7d0;text-align:left;font-weight:600;white-space:nowrap">${h}</th>`).join('')}</tr></thead>
-        <tbody>${r.sample.map(row=>`<tr>${r.headers.map((_,ci)=>`<td style="padding:4px 8px;border:1px solid #e2e8f0;color:#374151;white-space:nowrap">${row[ci]||'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${r.sample.map(row=>`<tr>${r.headers.map((_,ci)=>`<td style="padding:4px 8px;border:1px solid #e2e8f0;color:#374151;white-space:nowrap">${escH(row[ci])||'—'}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>` : ''}
   `;
@@ -15306,15 +15311,15 @@ function fmsCell(v) {
 function fmsLinkify(v, compact) {
   const s = String(v == null ? '' : v).trim();
   if (!s) return '—';
-  if (!/https?:\/\//i.test(s)) return s;
+  if (!/https?:\/\//i.test(s)) return escH(s);
   const parts = s.split(/[,\s]+/).filter(Boolean);
   const links = parts.filter(p => /^https?:\/\//i.test(p));
-  if (!links.length) return s;
+  if (!links.length) return escH(s);
   return links.map((u, i) => {
     const drive = /drive\.google\.com|docs\.google\.com/i.test(u);
     const label = compact ? (drive ? '📎' : '🔗') + (links.length > 1 ? ' ' + (i + 1) : ' Open')
       : links.length > 1 ? `${drive ? '📎 Open' : '🔗 Open'} ${i + 1}` : (drive ? '📎 Open file' : '🔗 Open link');
-    return `<a href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
+    return `<a href="${escH(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
       style="display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;text-decoration:none;margin:1px 3px 1px 0">${label}</a>`;
   }).join('');
 }
@@ -16320,7 +16325,7 @@ async function onBdDateChange() {
     return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f1f5f9">
       <input type="checkbox" class="bd-cb" data-idx="${i}" checked
         style="width:15px;height:15px;accent-color:#dc2626;cursor:pointer;flex-shrink:0"/>
-      <span style="font-size:13px;flex:1">${t.description||'—'}${allUsers && t.assignedToName ? ` <span style="font-size:10px;color:#64748b">(${t.assignedToName})</span>` : ''}${allDates && t.due_date ? ` <span style="font-size:10px;color:#94a3b8">${fmtDate(t.due_date)}</span>` : ''}</span>
+      <span style="font-size:13px;flex:1">${escH(t.description)||'—'}${allUsers && t.assignedToName ? ` <span style="font-size:10px;color:#64748b">(${t.assignedToName})</span>` : ''}${allDates && t.due_date ? ` <span style="font-size:10px;color:#94a3b8">${fmtDate(t.due_date)}</span>` : ''}</span>
       ${freqBadge}
       <span style="font-size:11px;background:${t.status==='pending'?'#fef2f2':'#fef9c3'};color:${t.status==='pending'?'#dc2626':'#854d0e'};padding:2px 7px;border-radius:8px;font-weight:600">${t.status}</span>
       <span style="font-size:11px;background:#ecfdf5;color:#1d4ed8;padding:2px 7px;border-radius:8px;font-weight:600">${t.taskType}</span>
@@ -16519,7 +16524,7 @@ async function onTransferDateChange() {
           ? `<span style="font-size:10px;background:#fef9c3;color:#92400e;padding:2px 7px;border-radius:10px;font-weight:600;border:1px solid #fde68a;white-space:nowrap">⏳ Sent</span>`
           : `<input type="checkbox" class="tr-date-cb" data-idx="${i}"
               style="width:15px;height:15px;accent-color:#059669;cursor:pointer;flex-shrink:0"/>`}
-        <span style="font-size:13px;flex:1">${t.description||'—'}</span>
+        <span style="font-size:13px;flex:1">${escH(t.description)||'—'}</span>
         <span style="font-size:11px;color:#64748b;white-space:nowrap">${dd}</span>
         ${rev ? '<span style="font-size:10px;background:#ede9fe;color:#6d28d9;padding:2px 7px;border-radius:10px;font-weight:600">revised</span>' : ''}
         <span style="font-size:11px;background:#ecfdf5;color:#1d4ed8;padding:2px 7px;border-radius:8px;font-weight:600">${t.taskType}</span>
@@ -16585,7 +16590,7 @@ async function loadTransferApprovals() {
       <thead><tr><th>Task</th><th>Type</th><th>From</th><th>To</th><th>Requested By</th><th>Date</th><th>Action</th></tr></thead>
       <tbody>
         ${transfers.map(t=>`<tr>
-          <td style="font-size:12px;max-width:180px">${t.description}</td>
+          <td style="font-size:12px;max-width:180px">${escH(t.description)}</td>
           <td><span class="status-badge pending" style="font-size:10px">${t.task_type}</span></td>
           <td style="font-weight:600">${t.fromUserName}</td>
           <td style="color:#059669;font-weight:600">${t.toUserName}</td>

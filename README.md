@@ -1,4 +1,44 @@
-# Sohan Healthcare - Task Manager (v20)
+# Raabta Task Manager
+
+Staff ke checklist, delegation, FMS steps, leave, Gold/Casting, Maintenance aur
+HR report ka web app. WhatsApp par roz subah reminder jaata hai.
+Live: Hostinger (Node.js) + MySQL. GitHub Actions roz subah app jagata hai
+(`.github/workflows/subah-jagao.yml`).
+
+## Settings kahan hain
+
+| Kya | Kahan |
+|---|---|
+| DB, login secret, SMTP, Google login, APP_URL | `.env` (template: `.env.example`) |
+| WhatsApp API, reminder ka time, skip/mute numbers | `whatsapp.config.js` |
+| Kise kya dikhe (HR, MIS, PC, Gold, Casting, Maintenance, Festival) | `access.config.js` |
+
+Kuch bhi badla to hPanel se app **Restart** karo.
+
+## Local chalana
+
+```
+npm install
+npm start          # .env ka PORT (jaise http://localhost:3001)
+npm test           # daily reminder ke test -- asli DB/WhatsApp ko haath nahi lagta
+```
+
+⚠️ `.env` me agar **live** database ka pata hai to local app asli data badalti hai,
+aur WhatsApp `enabled` ho to asli message bhi bhej sakti hai. Local ke liye alag
+test database rakho, aur `NODE_ENV=development`.
+
+## Login
+
+- Email + password (10 baar galat = 15 minute ruko).
+- Gmail se login: `.env` me `GOOGLE_CLIENT_ID` daalo. Sirf maujooda user -- Gmail
+  uski Email ya Notification Email se milni chahiye. Naam, Email aur Notification
+  Email sirf admin (Users page) badal sakta hai.
+
+---
+
+# Purana changelog
+
+## Sohan Healthcare - Task Manager (v20)
 
 ## 🆕 What's New in v20 — Employee Records (Plan vs Done)
 

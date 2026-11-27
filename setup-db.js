@@ -5,12 +5,11 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
-const bcrypt = require('bcryptjs');
 
 const ADMIN = {
   name: 'Admin',
   email: 'admin@test.com',
-  password: 'admin123',          // <-- login password (plain); stored as bcrypt hash
+  password: 'admin123',          // <-- login password. App plain text milata hai (server.js /api/login), isliye plain hi rakhte hain
   role: 'admin',
 };
 
@@ -42,10 +41,9 @@ const ADMIN = {
   if (rows.length) {
     console.log('→ Admin user already exists:', ADMIN.email);
   } else {
-    const hash = bcrypt.hashSync(ADMIN.password, 10);
     await conn.query(
       'INSERT INTO users (name,email,notification_email,password,role,phone,department,week_off,extra_off) VALUES (?,?,?,?,?,?,?,?,?)',
-      [ADMIN.name, ADMIN.email, '', hash, ADMIN.role, null, '', '', '']
+      [ADMIN.name, ADMIN.email, '', ADMIN.password, ADMIN.role, null, '', '', '']
     );
     console.log('✓ Admin user created.');
   }
