@@ -369,6 +369,16 @@ textarea.gold-inp{resize:vertical;}
 /* Maintenance table ka Total — scroll karte waqt bhi neeche chipka rahe */
 .maint-foot td{position:sticky;bottom:0;z-index:1;background:#f8fafc;border-top:2px solid #e2e8f0;
   font-weight:800;font-size:13px;color:#0f172a;padding:10px 16px;}
+/* Row chuno -> neeche us chune hue ka jod */
+.maint-table tbody tr[data-amt]{cursor:pointer;}
+.maint-table tbody tr[data-amt]:focus-visible{outline:2px solid #f59e0b;outline-offset:-2px;}
+.maint-table tbody tr.m-picked > td{background:#fef9c3 !important;}
+.maint-foot tr.m-sel-on td{background:#fef3c7;border-top-color:#fcd34d;}
+.maint-foot .m-sel-hint{font-weight:500;font-size:11px;color:#94a3b8;}
+.maint-foot .m-sel-tag{color:#92400e;}
+.m-sel-clear{margin-left:8px;font:600 11px 'Inter',sans-serif;padding:3px 10px;border-radius:7px;
+  border:1px solid #fcd34d;background:#fff;color:#92400e;cursor:pointer;}
+.m-sel-clear:hover{background:#fffbeb;}
 @media(max-width:560px){ .ob-dw-grid{grid-template-columns:1fr;} }
 @media(max-width:760px){
   .ob-dw-ov{padding:0;align-items:stretch;}
@@ -1343,6 +1353,9 @@ tr.fms-ent-pend td:first-child{box-shadow:inset 3px 0 0 #f59e0b;}
     margin-top:4px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;}
   .maint-table tfoot td{padding:0 !important;border:none !important;}
   .maint-table tfoot td:empty{display:none !important;}
+  .maint-table tfoot tr.m-sel-on{background:#fef3c7;border-color:#fcd34d;}
+  .maint-table tfoot .m-sel-hint{display:none;}
+  .maint-table tbody tr.m-picked{background:#fef9c3 !important;box-shadow:0 0 0 2px #f59e0b !important;}
 
   /* Maintenance ke apne teen card — poori chaudai, ek line me teen */
   #page-maintenance .overview-cards{gap:8px;}
@@ -10960,7 +10973,7 @@ function renderMaintenance() {
       (r.on ? 'No entries in this filter' : 'No expenses yet 🎉') + '</td></tr>';
   } else {
     expBody.innerHTML = expenses.map(e => `
-      <tr>
+      <tr tabindex="0" data-amt="${Number(e.amount) || 0}">
         <td data-lbl="Date" style="white-space:nowrap">${maintDate(e.spentOn)}</td>
         <td data-lbl="Details">${maintEsc(e.description)}${e.by ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px">— ${maintEsc(e.by)}</div>` : ''}</td>
         <td data-lbl="Name" style="white-space:nowrap">${e.person
@@ -10983,7 +10996,7 @@ function renderMaintenance() {
       (r.on ? 'No entries in this filter' : 'No Ashok + Office Cash rows found in the sheet') + '</td></tr>';
   } else {
     crBody.innerHTML = credits.map(c => `
-      <tr>
+      <tr tabindex="0" data-amt="${Number(c.amount) || 0}">
         <td data-lbl="Date" style="white-space:nowrap">${maintDate(c.date)}</td>
         <td data-lbl="Name">${maintEsc(c.name)}</td>
         <td data-lbl="Mode" style="white-space:nowrap">${c.manual
@@ -10999,16 +11012,51 @@ function renderMaintenance() {
 }
 
 // Table ke neeche Total: jo rows dikh rahi hain (filter samet) unka jod.
+// Row par click karke chuno to wahi line "Selected" ka jod dikhati hai.
 // amtCol = Amount se pehle kitne column, cols = kul column.
+// Rows dobara bharne (filter/refresh) par chunav saaf ho jaata hai.
 function maintFoot(id, list, color, amtCol, cols) {
   const el = document.getElementById(id);
   if (!el) return;
-  if (!list.length) { el.innerHTML = ''; return; }
   const tot = list.reduce(function (a, x) { return a + (Number(x.amount) || 0); }, 0);
-  el.innerHTML = '<tr><td colspan="' + amtCol + '">Total · ' + list.length + (list.length === 1 ? ' entry' : ' entries') + '</td>' +
-    '<td style="text-align:right;white-space:nowrap;color:' + color + '">' + maintMoney(tot) + '</td>' +
-    (cols > amtCol + 1 ? '<td colspan="' + (cols - amtCol - 1) + '"></td>' : '') + '</tr>';
+  el._m = { n: list.length, tot: tot, color: color, amtCol: amtCol, cols: cols };
+  maintFootDraw(el);
 }
+function maintFootDraw(el) {
+  const m = el && el._m;
+  if (!m) return;
+  if (!m.n) { el.innerHTML = ''; return; }
+  const picked = el.parentNode.querySelectorAll('tbody tr.m-picked');
+  let label, amt;
+  if (picked.length) {
+    amt = 0;
+    picked.forEach(function (tr) { amt += Number(tr.dataset.amt) || 0; });
+    label = '<span class="m-sel-tag">Selected · ' + picked.length + ' of ' + m.n + '</span>' +
+      ' <button type="button" class="m-sel-clear" onclick="maintClearPick(this)">Clear</button>';
+  } else {
+    amt = m.tot;
+    label = 'Total · ' + m.n + (m.n === 1 ? ' entry' : ' entries') +
+      ' <span class="m-sel-hint">— click rows to add them up</span>';
+  }
+  el.innerHTML = '<tr' + (picked.length ? ' class="m-sel-on"' : '') + '><td colspan="' + m.amtCol + '">' + label + '</td>' +
+    '<td style="text-align:right;white-space:nowrap;color:' + m.color + '">' + maintMoney(amt) + '</td>' +
+    (m.cols > m.amtCol + 1 ? '<td colspan="' + (m.cols - m.amtCol - 1) + '"></td>' : '') + '</tr>';
+}
+function maintClearPick(btn) {
+  const table = btn.closest('table');
+  table.querySelectorAll('tbody tr.m-picked').forEach(function (tr) { tr.classList.remove('m-picked'); });
+  maintFootDraw(table.querySelector('tfoot'));
+}
+function maintTogglePick(ev) {
+  const tr = ev.target.closest && ev.target.closest('.maint-table tbody tr[data-amt]');
+  if (!tr || ev.target.closest('button,a,input,select')) return;
+  if (ev.type === 'keydown') { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); }
+  tr.classList.toggle('m-picked');
+  tr.setAttribute('aria-selected', tr.classList.contains('m-picked'));
+  maintFootDraw(tr.closest('table').querySelector('tfoot'));
+}
+document.addEventListener('click', maintTogglePick);
+document.addEventListener('keydown', maintTogglePick);
 
 // Modal do kaam karta hai: 'out' = paisa nikalna, 'in' = paisa jodna
 let _maintTxn = 'out';
@@ -12139,13 +12187,13 @@ function renderMaintenance2() {
   const fill = (tbodyId, list, color, emptyMsg) => {
     const body = document.getElementById(tbodyId);
     if (!body) return;
-    maintFoot(tbodyId.replace('Body', 'Foot'), list, color, 3, 6);
+    const foot = () => maintFoot(tbodyId.replace('Body', 'Foot'), list, color, 3, 6);
     if (!list.length) {
       body.innerHTML = `<tr><td colspan="6" class="empty">${emptyMsg}</td></tr>`;
-      return;
+      return foot();
     }
     body.innerHTML = list.map(e => `
-      <tr>
+      <tr tabindex="0" data-amt="${Number(e.amount) || 0}">
         <td data-lbl="Date" style="white-space:nowrap">${maintDate(e.spentOn)}</td>
         <td data-lbl="Name" style="white-space:nowrap"><span style="font-size:11px;background:#eef2ff;color:#3730a3;padding:2px 8px;border-radius:10px;font-weight:700">${maintEsc(e.person)}</span></td>
         <td data-lbl="Details">${maintEsc(e.description)}${e.by ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px">— ${maintEsc(e.by)}</div>` : ''}</td>
@@ -12157,6 +12205,7 @@ function renderMaintenance2() {
           ? `<button class="btn btn-outline" style="font-size:11px;padding:3px 8px;color:#dc2626;border-color:#fecaca" onclick="deleteMaintExpense('${e.id}')">🗑</button>`
           : ''}</td>
       </tr>`).join('');
+    foot();
   };
 
   fill('maint2OutBody', outRows, '#dc2626',
