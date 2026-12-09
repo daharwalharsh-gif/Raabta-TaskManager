@@ -31,7 +31,6 @@
       radial-gradient(circle at bottom right, rgba(170, 130, 16, 0.05) 0%, transparent 50%);
     min-height:100vh;
     display:flex;align-items:center;justify-content:center;
-    overflow:hidden;
     position:relative;
   }
 
@@ -133,9 +132,28 @@
     background:var(--input-bg);
     border:1.5px solid var(--input-border);
     border-radius:12px;
-    font-size:14px;font-family:'Inter',sans-serif;
+    font-size:16px;font-family:'Inter',sans-serif; /* 16px: iPhone tap par zoom nahi karta */
     color:var(--text-primary);outline:none;
     transition:all .25s ease;
+  }
+  #password { padding-right:46px; }
+
+  /* Password dikhao / chhupao */
+  .pw-toggle {
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    width:36px;height:36px;border:none;background:none;border-radius:8px;
+    display:grid;place-items:center;cursor:pointer;color:#bca085;
+    transition:color .2s, background .2s;
+  }
+  .pw-toggle:hover { color:var(--accent-gold-dark); background:rgba(170,130,16,0.08); }
+  .pw-toggle:focus-visible { outline:2px solid var(--input-focus); outline-offset:1px; }
+  .pw-toggle svg { width:18px;height:18px; }
+  .pw-toggle .eye-off { display:none; }
+  .pw-toggle[aria-pressed="true"] .eye { display:none; }
+  .pw-toggle[aria-pressed="true"] .eye-off { display:block; }
+
+  .caps-hint {
+    display:none;margin-top:6px;font-size:11.5px;font-weight:600;color:#b45309;
   }
   input::placeholder{color:#b0a89e;}
   input:focus {
@@ -235,13 +253,14 @@
     <div class="card-title">Welcome back 👋</div>
     <div class="card-sub">Sign in to continue to your workspace</div>
 
-    <div class="error" id="err"></div>
+    <div class="error" id="err" role="alert"></div>
 
+    <form id="loginForm" onsubmit="event.preventDefault();login()" novalidate>
     <div class="form-group">
       <label for="email">Email Address</label>
       <div class="input-wrap">
         <span class="input-icon">✉</span>
-        <input type="email" id="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" autocorrect="off" required/>
+        <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus/>
       </div>
     </div>
 
@@ -249,14 +268,20 @@
       <label for="password">Password</label>
       <div class="input-wrap">
         <span class="input-icon">🔒</span>
-        <input type="password" id="password" placeholder="Enter your password" required onkeydown="if(event.key==='Enter')login()"/>
+        <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required/>
+        <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password" aria-pressed="false" onclick="togglePw()">
+          <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
       </div>
+      <div class="caps-hint" id="capsHint">⚠ Caps Lock is on</div>
     </div>
 
-    <button class="btn-login" id="loginBtn" onclick="login()">
+    <button type="submit" class="btn-login" id="loginBtn">
       <span class="btn-text">Sign In &rarr;</span>
       <div class="spinner"></div>
     </button>
+    </form>
 
     <div class="footer">
       <strong>Raabta Task Manager</strong> &nbsp;·&nbsp; Secure Workspace
@@ -284,6 +309,21 @@ function afterLoginUrl() {
     if (r.ok) { window.location.replace(afterLoginUrl()); }
   } catch(e) {}
 })();
+
+function togglePw(){
+  const pw = document.getElementById('password');
+  const btn = document.getElementById('pwToggle');
+  const show = pw.type === 'password';
+  pw.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', show);
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  pw.focus();
+}
+
+// Caps Lock on ho to galat password ka sabse aam kaaran -- pehle hi bata do
+['keydown','keyup'].forEach(ev => document.getElementById('password').addEventListener(ev, e => {
+  if (e.getModifierState) document.getElementById('capsHint').style.display = e.getModifierState('CapsLock') ? 'block' : 'none';
+}));
 
 async function login(){
   const email    = document.getElementById('email').value.trim();

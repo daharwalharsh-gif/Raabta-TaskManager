@@ -366,6 +366,9 @@ textarea.gold-inp{resize:vertical;}
 .ob-tl-row .rt b{display:block;color:#0f172a;font-weight:700;}
 .ob-tl-row.done .rt b{color:#15803d;}
 .ob-tl-row.late .rt b{color:#dc2626;}
+/* Maintenance table ka Total — scroll karte waqt bhi neeche chipka rahe */
+.maint-foot td{position:sticky;bottom:0;z-index:1;background:#f8fafc;border-top:2px solid #e2e8f0;
+  font-weight:800;font-size:13px;color:#0f172a;padding:10px 16px;}
 @media(max-width:560px){ .ob-dw-grid{grid-template-columns:1fr;} }
 @media(max-width:760px){
   .ob-dw-ov{padding:0;align-items:stretch;}
@@ -537,6 +540,23 @@ textarea.gold-inp{resize:vertical;}
    MAIN
 ══════════════════════════════════════ */
 .main{margin-left:64px;min-height:100vh;transition:margin-left .28s cubic-bezier(.4,0,.2,1);}
+
+/* Pin: sidebar khula hi rahe, aur page uske BAGAL me khiske (upar chadh kar
+   content na dhake). Pasand browser me yaad rehti hai. Phone par sidebar
+   hota hi nahi -- wahan .main ka margin 0 !important hi rehta hai. */
+.sb-pin{
+  margin-left:auto;width:30px;height:30px;flex-shrink:0;border:none;border-radius:8px;
+  background:transparent;color:#94a3b8;cursor:pointer;display:grid;place-items:center;
+  opacity:0;transition:opacity .2s .1s,background .2s,color .2s;
+}
+.sb-pin svg{width:16px;height:16px;}
+.sidebar:hover .sb-pin,.sb-pin:focus-visible{opacity:1;}
+.sb-pin:hover{background:rgba(16,185,129,.15);color:#a7f3d0;}
+.sb-pin:focus-visible{outline:2px solid #34d399;outline-offset:1px;}
+body.sb-pinned .sb-pin{opacity:1;color:#34d399;background:rgba(16,185,129,.18);}
+body.sb-pinned .sidebar{width:236px;}
+body.sb-pinned .sidebar :is(.logo-text,.nav-label-text,.su-info,.logout-label){opacity:1;}
+body.sb-pinned .main{margin-left:236px;}
 .topbar{
   background:#ffffff;
   border-bottom:1px solid rgba(16,185,129,0.15);
@@ -1318,6 +1338,11 @@ tr.fms-ent-pend td:first-child{box-shadow:inset 3px 0 0 #f59e0b;}
     font-size:11px !important;padding:5px 10px !important;
     margin-top:4px;border-radius:8px;
   }
+  /* Total wali line — card nahi, ek patti: "Total · N" baaye, rakam daaye */
+  .maint-table tfoot tr{display:flex !important;justify-content:space-between;align-items:center;
+    margin-top:4px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;}
+  .maint-table tfoot td{padding:0 !important;border:none !important;}
+  .maint-table tfoot td:empty{display:none !important;}
 
   /* Maintenance ke apne teen card — poori chaudai, ek line me teen */
   #page-maintenance .overview-cards{gap:8px;}
@@ -1992,6 +2017,9 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
         onerror="this.parentElement.innerHTML='<div style=\'width:40px;height:40px;background:linear-gradient(135deg,#1565C0,#2979FF);border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;\'>R</div>'"/>
     </div>
     <div class="logo-text">Raabta</div>
+    <button type="button" class="sb-pin" id="sbPin" onclick="toggleSidebarPin()" aria-pressed="false" aria-label="Pin sidebar open" title="Pin sidebar open">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+    </button>
   </div>
   <nav class="nav">
     <div class="nav-item active" onclick="navigate('dashboard',this)">
@@ -2080,6 +2108,24 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
     </button>
   </div>
 </aside>
+<script>
+// Sidebar pin -- yahin (sidebar ke turant baad) taaki page khulte hi bina jhatke ke khula dikhe
+function setSidebarPin(on) {
+  document.body.classList.toggle('sb-pinned', on);
+  const b = document.getElementById('sbPin');
+  b.setAttribute('aria-pressed', on);
+  b.title = on ? 'Unpin sidebar' : 'Pin sidebar open';
+  b.setAttribute('aria-label', b.title);
+}
+function toggleSidebarPin() {
+  const on = !document.body.classList.contains('sb-pinned');
+  setSidebarPin(on);
+  try { localStorage.setItem('sb_pinned', on ? '1' : ''); } catch (e) {}
+  // Chart/table jo apni chaudai resize par naapte hain, khisakne ke baad dobara naap lein
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 300);
+}
+try { if (localStorage.getItem('sb_pinned') === '1') setSidebarPin(true); } catch (e) {}
+</script>
 
 <!-- ══════════════════════════════════════
      MAIN
@@ -2916,6 +2962,7 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
             <tbody id="maintExpBody">
               <tr><td colspan="6" class="empty">Loading…</td></tr>
             </tbody>
+            <tfoot id="maintExpFoot" class="maint-foot"></tfoot>
           </table>
         </div>
       </div>
@@ -2939,6 +2986,7 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
             <tbody id="maintCreditBody">
               <tr><td colspan="4" class="empty">Loading…</td></tr>
             </tbody>
+            <tfoot id="maintCreditFoot" class="maint-foot"></tfoot>
           </table>
         </div>
       </div>
@@ -3000,6 +3048,7 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
             <tbody id="maint2OutBody">
               <tr><td colspan="6" class="empty">Loading…</td></tr>
             </tbody>
+            <tfoot id="maint2OutFoot" class="maint-foot"></tfoot>
           </table>
         </div>
       </div>
@@ -3025,6 +3074,7 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
             <tbody id="maint2InBody">
               <tr><td colspan="6" class="empty">Loading…</td></tr>
             </tbody>
+            <tfoot id="maint2InFoot" class="maint-foot"></tfoot>
           </table>
         </div>
       </div>
@@ -10943,6 +10993,21 @@ function renderMaintenance() {
         <td data-lbl="Amount" class="m-amt" style="white-space:nowrap;text-align:right;font-weight:700;color:#16a34a">${maintMoney(c.amount)}</td>
       </tr>`).join('');
   }
+
+  maintFoot('maintExpFoot', expenses, '#dc2626', 3, 6);
+  maintFoot('maintCreditFoot', credits, '#16a34a', 3, 4);
+}
+
+// Table ke neeche Total: jo rows dikh rahi hain (filter samet) unka jod.
+// amtCol = Amount se pehle kitne column, cols = kul column.
+function maintFoot(id, list, color, amtCol, cols) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!list.length) { el.innerHTML = ''; return; }
+  const tot = list.reduce(function (a, x) { return a + (Number(x.amount) || 0); }, 0);
+  el.innerHTML = '<tr><td colspan="' + amtCol + '">Total · ' + list.length + (list.length === 1 ? ' entry' : ' entries') + '</td>' +
+    '<td style="text-align:right;white-space:nowrap;color:' + color + '">' + maintMoney(tot) + '</td>' +
+    (cols > amtCol + 1 ? '<td colspan="' + (cols - amtCol - 1) + '"></td>' : '') + '</tr>';
 }
 
 // Modal do kaam karta hai: 'out' = paisa nikalna, 'in' = paisa jodna
@@ -12074,6 +12139,7 @@ function renderMaintenance2() {
   const fill = (tbodyId, list, color, emptyMsg) => {
     const body = document.getElementById(tbodyId);
     if (!body) return;
+    maintFoot(tbodyId.replace('Body', 'Foot'), list, color, 3, 6);
     if (!list.length) {
       body.innerHTML = `<tr><td colspan="6" class="empty">${emptyMsg}</td></tr>`;
       return;
