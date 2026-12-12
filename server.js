@@ -2463,6 +2463,17 @@ app.get('/api/me', requireAuth, async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Approval wala delegation task approver (assigned_by) ko bhi dikhta hai.
+// Approver ka Done tabhi khulta hai jab doer Done kar de -- yaani uske naam
+// 'report' wali pending approval ho. Map: task_id -> approval id.
+const isApproverOf = (t, uid) => t.approval === 'yes' && String(t.assigned_by) === String(uid);
+async function myReportApprovals(d, uid) {
+  const m = {};
+  (await d.findWhere('Task_Approvals', { status: 'pending', requested_to: String(uid) }))
+    .forEach(a => { if (a.task_type === 'delegation' && a.action_type === 'report') m[String(a.task_id)] = parseInt(a.id); });
+  return m;
+}
+
 // ══════════════════════════════════════════════════════
 // DASHBOARD
 // ══════════════════════════════════════════════════════
@@ -2528,8 +2539,27 @@ app.get('/api/dashboard', requireAuth, async (req, res) => {
     for (const u of allUsers) userMap[String(u.id)] = u;
 
     if (taskType === 'delegation' || taskType === 'both') {
+      const apprIds = await myReportApprovals(db, uid);
+      const noEmpFilter = !filterEmployee || filterEmployee === 'all';
       for (const t of allDel) {
-        if (!taskFilter(t)) continue;
+        const own = taskFilter(t);
+        const asApprover = isApproverOf(t, uid);
+        if (!own && !(asApprover && noEmpFilter)) continue;
+        // Approver ke liye sirf list me dikhe, uski ginti/pie me nahi
+        if (!own) {
+          if (t.status === 'pending' || t.status === 'revised') delegationPending.push({
+            id: parseInt(t.id), type: 'delegation',
+            description: t.description, status: t.status,
+            assigned_to: parseInt(t.assigned_to),
+            priority: t.priority || 'low', approval: 'yes',
+            waiting_approval: parseInt(t.waiting_approval) || 0,
+            remarks: t.remarks || '', due_date: t.due_date || '',
+            assignedToName: userMap[String(t.assigned_to)]?.name || '',
+            assignedByName: userMap[String(t.assigned_by)]?.name || '',
+            isApprover: true, approvalId: apprIds[String(t.id)] || 0
+          });
+          continue;
+        }
         if (t.status === 'pending') {
           pending++;
           // Pie ke liye: sirf wo pending jinki date aaj ki hai ya nikal chuki
@@ -2556,7 +2586,8 @@ app.get('/api/dashboard', requireAuth, async (req, res) => {
             remarks: t.remarks || '',
             due_date: t.due_date || '',
             assignedToName: userMap[String(t.assigned_to)]?.name || '',
-            assignedByName: userMap[String(t.assigned_by)]?.name || ''
+            assignedByName: userMap[String(t.assigned_by)]?.name || '',
+            isApprover: asApprover, approvalId: asApprover ? (apprIds[String(t.id)] || 0) : 0
           });
         }
       }
@@ -2680,6 +2711,7 @@ app.get('/api/tasks', requireAuth, async (req, res) => {
     } catch { /* table na ho to ginti 0 rahegi -- list phir bhi chalegi */ }
 
     const allTasks = await db.findAll(tabName);
+    const apprIds = isDeleg ? await myReportApprovals(db, uid) : {};
 
     const tasks = allTasks.filter(t => {
       if (isMine) {
@@ -2687,7 +2719,8 @@ app.get('/api/tasks', requireAuth, async (req, res) => {
       }
       // Approval-pending naya task: doer ko tabhi dikhe jab approve ho jaye
       if (t.status === 'waiting_approval' && !isAdmin && role !== 'pc') return false;
-      if (allowedUserIds && !allowedUserIds.includes(String(t.assigned_to))) return false;
+      if (allowedUserIds && !allowedUserIds.includes(String(t.assigned_to))
+          && !(isDeleg && isApproverOf(t, uid))) return false;
       if (!isDeleg && !includeFuture && dueIso(t.due_date) > chlCutoff(t, todayStr)) return false;
       return true;
     }).map(t => ({
@@ -2723,7 +2756,9 @@ app.get('/api/tasks', requireAuth, async (req, res) => {
       closedAt: (closeMap[String(t.id)] || {}).at || '',
       commentCount: cmtMap[String(t.id)] || 0,
       assignedToName: userMap[String(t.assigned_to)]?.name || '',
-      assignedByName: userMap[String(t.assigned_by)]?.name || ''
+      assignedByName: userMap[String(t.assigned_by)]?.name || '',
+      isApprover: isDeleg && isApproverOf(t, uid),
+      approvalId: apprIds[String(t.id)] || 0
     })).sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
 
     if (isMine) return res.json({ tasks });

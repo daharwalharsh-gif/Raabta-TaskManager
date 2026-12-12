@@ -6512,11 +6512,11 @@ function renderDashTable(tasks, type) {
     <tr>
       <td style="white-space:nowrap">${typeBadge(t)}</td>
       <td>${escH(t.description||t.desc)}${t.status==='revised' ? ' <span style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;background:#fffbeb;color:#d97706;border:1px solid #fde68a">Revised</span>' : ''}</td>
-      <td>${(isAdmin||isPC)?t.assignedToName:t.assignedByName}</td>
+      <td>${(isAdmin||isPC)?t.assignedToName:(t.isApprover && String(t.assigned_to) !== String(ME && ME.id) ? escH(t.assignedToName) + ' <span style="font-size:10px;color:#94a3b8">(Doer)</span>' : t.assignedByName)}</td>
       <td>${fmtDate(t.due_date||t.date)}</td>
       <td>${t.type!=='checklist' ? `<span class="priority-badge ${t.priority||'low'}">${t.priority||'low'}</span>` : '—'}</td>
       <td>
-        ${t.waiting_approval==1 ? `
+        ${t.isApprover && String(t.assigned_to) !== String(ME && ME.id) && (t.approvalId || !isAdmin) ? approverCell(t) : t.waiting_approval==1 ? `
           <span style="font-size:11px;color:#f59e0b;font-weight:600" title="Approver ke decision ka intezaar hai">⏳ Waiting Approval</span>
         ` : `
           ${(!isPC || t.type==='checklist') && String(t.assigned_to) === String(ME && ME.id) ? `<button class="action-btn done" onclick="dashDone(${t.id},'${t.type}')">Done</button>` : ''}
@@ -6524,6 +6524,22 @@ function renderDashTable(tasks, type) {
         `}
       </td>
     </tr>`).join('');
+}
+
+// Approver (doer nahi) ke liye action cell: doer ke Done ke baad hi "Done"
+// (= approve) dikhta hai, us se pehle sirf intezaar ka label.
+function approverCell(t) {
+  if (t.approvalId) return `<button class="action-btn done" onclick="approverDone(${t.approvalId})" title="Doer ne Done kar diya — check karke approve karo">Done</button>`;
+  if (t.waiting_approval == 1) return '<span style="font-size:11px;color:#f59e0b;font-weight:600">⏳ Waiting Approval</span>';
+  return '<span style="font-size:11px;color:#64748b;font-weight:600" title="Doer ke Done karne ke baad aapko Done ka button milega">⏳ Doer se Done baaki</span>';
+}
+async function approverDone(approvalId) {
+  if (!confirm('Doer ne task Done kar diya hai. Approve karein?')) return;
+  const r = await api(`/api/approvals/${approvalId}`, 'PUT', { action: 'approved', note: '' });
+  if (r && r.error) { showToast('⚠️ ' + r.error, 'error'); return; }
+  showToast('✅ Approved!');
+  if (window._currentPage === 'alltasks') loadAllTasks(); else loadDashboard();
+  loadApprovalBadge();
 }
 
 // Dashboard Done: doer (plain user) ka delegation task report modal se jaye;
@@ -6849,7 +6865,11 @@ function renderTaskRow(t, isAdmin) {
   const _cc = parseInt(t.commentCount) || 0;
   const cmtBtn = (extraStyle) => `<button class="action-btn" style="background:#ecfdf5;color:#1d4ed8;padding:4px 7px;${extraStyle || ''};position:relative" onclick="openComments(${t.id},'${tasksType}')" title="${_cc ? _cc + ' comment' + (_cc > 1 ? 's' : '') : 'Comments'}">💬${_cc ? `<span style="position:absolute;top:-6px;right:-6px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;line-height:15px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25)">${_cc > 9 ? '9+' : _cc}</span>` : ''}</button>`;
 
-  const actionBtns = isAdmin ? `
+  // Approver (doer nahi) -- Pending/Revised me doer wale Done/Revise nahi,
+  // approverCell: doer ke Done ke baad hi "Done" (= approve)
+  const asApprover = t.isApprover && !meraHai && !isCompleted && !isClosed && !isReport;
+  const actionBtns = (asApprover && !isAdmin) ? `${cmtBtn()} ${approverCell(t)}` : isAdmin ? `
+      ${asApprover && t.approvalId ? approverCell(t) : ''}
       <button class="action-btn edit" style="padding:4px 7px" onclick="openEditTask(${t.id},'${tasksType}')" title="Edit">✏️</button>
       <button class="action-btn delete" style="padding:4px 7px;margin-left:3px" onclick="deleteTask(${t.id},'${tasksType}')" title="Delete">🗑</button>
       ${cmtBtn('margin-left:3px')}
