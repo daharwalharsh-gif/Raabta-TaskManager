@@ -4953,6 +4953,12 @@ function isHrReportUser(role, email, notificationEmail) {
   const mine = [email, notificationEmail].map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
   return hrEmailList().some(hr => mine.includes(hr));
 }
+// Sirf dekhne wale (access.config.js hrReportViewEmails) -- ya jo manage kar sakta hai
+function isHrReportViewer(role, email, notificationEmail) {
+  if (isHrReportUser(role, email, notificationEmail)) return true;
+  const mine = [email, notificationEmail].map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+  return (ACCESS.hrReportViewEmails || []).some(v => mine.includes(String(v).toLowerCase()));
+}
 async function hrReportAllowed(req) {
   const d = await getDB();
   const me = await d.findOne('Users', { id: String(req.session.userId) });
@@ -5031,7 +5037,9 @@ function obApplies(def, j) {
 }
 async function obWho(req) {
   const me = await db.findOne('Users', { id: String(req.session.userId) });
-  return { me, uid: String(req.session.userId), canManage: !!me && isHrReportUser(req.session.role, me.email, me.notification_email) };
+  const canView = !!me && isHrReportViewer(req.session.role, me.email, me.notification_email);
+  return { me, uid: String(req.session.userId), canManage: !!me && isHrReportUser(req.session.role, me.email, me.notification_email),
+    canView, canAdd: canView };   // canAdd: dekhne wale naya employee jod sakte hain, edit/delete nahi (18 Dec)
 }
 // Step ka default doer: location wale step (12, 13) ke liye us location ka
 function obOwnerFor(owners, no, loc) {
@@ -5041,7 +5049,7 @@ function obOwnerFor(owners, no, loc) {
 // /api/me ke liye: kya is bande ka koi onboarding step hai (tab dikhana hai ya nahi)
 async function obUserHasSteps(user) {
   try {
-    if (isHrReportUser(user.role, user.email, user.notification_email)) return true;
+    if (isHrReportViewer(user.role, user.email, user.notification_email)) return true;
     const uid = String(user.id);
     if (db && db.pool) {
       const [r] = await db.pool.query('SELECT COUNT(*) AS n FROM `HR_Onboarding_Steps` WHERE doer_id = ?', [uid]);
@@ -5366,7 +5374,7 @@ async function obChunk(fileId, seq) {
 
 app.get('/api/onboarding', requireAuth, obMw, async (req, res) => {
   try {
-    const { me, uid, canManage } = await obWho(req);
+    const { me, uid, canManage, canView } = await obWho(req);
     const [joinees, steps, owners, users, files] = await Promise.all([
       db.findAll('HR_Onboarding'), db.findAll('HR_Onboarding_Steps'),
       db.findAll('HR_Onboarding_Owners'), db.findAll('Users'), obFileMeta()
@@ -5443,8 +5451,9 @@ app.get('/api/onboarding', requireAuth, obMw, async (req, res) => {
       };
     });
     // Doer ko sirf woh joinee jinme uska koi step hai -- aur sirf apne step
-    // (saath me "abhi kaunsa step chal raha hai" taaki pata rahe kab uski baari)
-    if (!canManage) {
+    // (saath me "abhi kaunsa step chal raha hai" taaki pata rahe kab uski baari).
+    // Dekhne wale (canView) ko sab -- salary/notes/docs upar hi khaali ho chuke.
+    if (!canView) {
       list = list.filter(j => j.status !== 'cancelled' && j.status !== 'rejected' && j.steps.some(s => s.doerId === uid)).map(j => {
         const cur = j.steps.find(s => s.current);
         return Object.assign({}, j, {
@@ -5464,14 +5473,14 @@ app.get('/api/onboarding', requireAuth, obMw, async (req, res) => {
     const isAdmin = req.session.role === 'admin';
     const unlockers = await obUnlockers();
     res.json({
-      canManage, me: { id: uid, name: (me && me.name) || '' }, today,
+      canManage, canView, canAdd: canView, me: { id: uid, name: (me && me.name) || '' }, today,
       isAdmin, canUnlock: isAdmin || unlockers.includes(uid), unlockers: isAdmin ? unlockers : [],
       phases: OB_PHASES, steps: OB_STEPS, locations: OB_LOCATIONS, control: OB_CONTROL,
       owners: canManage ? ownerMap : {},
       tat: tatMap,
       users: canManage ? users.map(u => ({ id: String(u.id), name: u.name || '', department: u.department || '' }))
         .sort((a, b) => a.name.localeCompare(b.name)) : [],
-      designations: canManage ? uniq(joinees.map(j => j.designation)) : [],
+      designations: canView ? uniq(joinees.map(j => j.designation)) : [],
       refs: canManage ? uniq(joinees.map(j => j.ref_by)) : [],
       places: canManage ? uniq(OB_LOCATIONS.concat(joinees.map(j => j.location))) : OB_LOCATIONS,
       joinees: list
@@ -5481,8 +5490,8 @@ app.get('/api/onboarding', requireAuth, obMw, async (req, res) => {
 
 app.post('/api/onboarding', requireAuth, obMw, async (req, res) => {
   try {
-    const { me, uid, canManage } = await obWho(req);
-    if (!canManage) return res.status(403).json({ error: 'Sirf Admin / HR naya employee jod sakte hain' });
+    const { me, uid, canAdd } = await obWho(req);
+    if (!canAdd) return res.status(403).json({ error: 'Aap naya employee nahi jod sakte' });
     // Entry = Step 1 (Initial Candidate Details) -- baaki details Step 3 me
     const f = obClean(obPick(req.body || {}, OB_STEP1_KEYS));
     const bad = obCheck(f);
@@ -5703,7 +5712,7 @@ const OB_DRAFT_RE = /^d[a-z0-9]{8,14}$/;
 async function obFileReq(req, res, nos) {
   if (OB_DRAFT_RE.test(String(req.params.id))) {
     const w = await obWho(req);
-    if (!w.canManage) { res.status(403).json({ error: 'Not allowed' }); return null; }
+    if (!w.canAdd) { res.status(403).json({ error: 'Not allowed' }); return null; }
     return { uid: w.uid, j: { id: String(req.params.id) }, draft: true };
   }
   const { uid, canManage } = await obWho(req);
@@ -5751,8 +5760,8 @@ async function obSweepDrafts() {
 // Nayi entry ka form Cancel hua -- draft ki files hatao
 app.delete('/api/onboarding-draft/:token', requireAuth, obMw, async (req, res) => {
   try {
-    const { canManage } = await obWho(req);
-    if (!canManage) return res.status(403).json({ error: 'Not allowed' });
+    const { canAdd } = await obWho(req);
+    if (!canAdd) return res.status(403).json({ error: 'Not allowed' });
     if (!OB_DRAFT_RE.test(String(req.params.token))) return res.status(400).json({ error: 'Galat draft' });
     res.json({ success: true, deleted: await obDeleteFiles(String(req.params.token)) });
   } catch (err) { res.status(500).json({ error: err.message }); }
@@ -11473,4 +11482,4 @@ if (!IS_TEST) (async () => {
 })();
 
 // Sirf test ke liye (test/*.test.js): fake DB lagao aur andar ke functions chalao
-module.exports = { app, _test: { setDB: d => { db = d; }, WA, runWhatsAppReminders, reminderSkipPhones } };
+module.exports = { app, _test: { setDB: d => { db = d; }, WA, runWhatsAppReminders, reminderSkipPhones, isHrReportUser, isHrReportViewer } };

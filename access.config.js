@@ -10,6 +10,11 @@ module.exports = {
   // HR_EMAIL bhi isme jud jaata hai.
   hrEmails: ['hr@raabtajewels.com'],
 
+  // HR Reporting: sab employee aur har step ka status DEKHNA + naya employee
+  // JODNA. Salary/notes/documents nahi, edit/delete/doer badalna/doosre ka
+  // step Done nahi. Apne step pehle jaise Done. (18 Dec: Nishant; Tamanpreet ka login pc@)
+  hrReportViewEmails: ['nishant@raabtajewels.com', 'pc@raabtajewels.com'],
+
   // MIS Report me SABKI report (Harsh, 17 Oct)
   misAllEmails: ['cssamritisharma@gmail.com'],
 

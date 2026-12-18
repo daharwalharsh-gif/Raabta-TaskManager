@@ -1769,8 +1769,11 @@ body.ft-on .topbar{height:calc(60px + var(--ft-th));padding-top:var(--ft-th);}
 body.ft-on .fms-bar{top:calc(60px + var(--ft-th));}
 body.ft-on .fms-top{top:calc(60px + var(--ft-th) + var(--fms-bar-h,55px));}
 body.ft-on #fmsList .ob-listcard{max-height:calc(100vh - 60px - var(--ft-th) - var(--fms-bar-h,55px) - var(--fms-top-h,0px) - 34px - var(--ft-pad,0px));}
-body.ft-on .main{padding-bottom:var(--ft-pad,90px);}
-body.ft-on #toast{bottom:var(--ft-pad,90px) !important;}
+body.ft-on:not(.ft-ban-gone) .main{padding-bottom:var(--ft-pad,90px);}
+body.ft-on:not(.ft-ban-gone) #toast{bottom:var(--ft-pad,90px) !important;}
+/* Patti aati hai, ~10 sec rukti hai, phir neeche khisak kar chali jaati hai (user, 18 Dec) */
+.ft-banner.ft-gone{animation:none;opacity:0;visibility:hidden;transform:translateY(130%);pointer-events:none;
+  transition:opacity .6s ease,transform .6s ease,visibility 0s .6s;}
 
 /* Kandil -- JS top bar ke theek neeche latkata hai, jahan text / control na ho */
 .ft-kandil{position:fixed;z-index:89;width:24px;height:44px;transform-origin:50% 0;
@@ -1931,6 +1934,108 @@ body.ft-on.ft-mode-full #topbarTitle::after{content:'';display:inline-block;widt
   .ft-spark{opacity:.6;}
   .ft-sky{display:none !important;}       /* udna hi iska kaam hai -- motion band ho to ye bhi */
 }
+
+/* ── Christmas kit (18 Dec 2026, premium): burgundy, pine, champagne gold, ivory.
+   Clip-art nahi. Sirf body.ft-k-christmas / .ft-pop-christmas / .ft-xmas par lagta hai. ── */
+.ft-flake{position:absolute;top:-24px;animation:ftFall var(--d,12s) linear var(--dl,0s) infinite;}
+@keyframes ftFall{0%{transform:translate(0,0);opacity:0}8%{opacity:.95}100%{transform:translate(var(--dx,30px),110vh);opacity:.5}}
+.ft-dot{border-radius:50%;background:radial-gradient(circle,#fff 0 40%,rgba(255,255,255,.85) 55%,rgba(255,255,255,0) 72%);}
+/* Saamne wali barf: content ke upar, kandil/banner/modal ke neeche, click nahi rokti */
+.ft-snowfall{position:fixed;inset:0;z-index:87;overflow:hidden;display:none;}
+body.ft-on.ft-mode-full .ft-snowfall{display:block;}
+.ft-snowfall .ft-dot{box-shadow:0 0 2px rgba(70,100,140,.3);}   /* safed page par bhi dikhe */
+@media (prefers-reduced-motion: reduce){   /* Full = owner ne chuna -- barf Windows animation band ho tab bhi */
+  body.ft-mode-full .ft-snowfall .ft-flake{animation:ftFall var(--d,12s) linear var(--dl,0s) infinite !important;}
+}
+.ft-bokeh{position:absolute;border-radius:50%;margin:-60px 0 0 -60px;
+  background:radial-gradient(circle,rgba(233,201,140,.3),rgba(233,201,140,0) 70%);
+  animation:ftBokeh var(--d,9s) ease-in-out var(--dl,0s) infinite alternate;}
+@keyframes ftBokeh{from{transform:translateY(0) scale(.9);opacity:.35}to{transform:translateY(-24px) scale(1.08);opacity:.95}}
+
+/* Greeting card -- ivory, do sunehri kinariyan, serif */
+.ft-pop.ft-pop-christmas{background:radial-gradient(ellipse at 50% 40%,rgba(92,16,30,.94),rgba(22,6,10,.97) 75%);}
+.ft-card.ft-xmas{max-width:460px;background:linear-gradient(180deg,#fffdf8,#f7efe1);color:#3b2f2a;border:none;border-radius:6px;
+  padding:0 40px 34px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(184,146,90,.35);}
+.ft-card.ft-xmas::before,.ft-card.ft-xmas::after{content:'';position:absolute;pointer-events:none;border:1px solid rgba(184,146,90,.55);}
+.ft-card.ft-xmas::before{inset:10px;border-radius:3px;}
+.ft-card.ft-xmas::after{inset:14px;border-radius:2px;border-color:rgba(184,146,90,.22);}
+.ft-xorn{margin:0 -40px;line-height:0;}
+.ft-xorn svg{width:100%;height:auto;display:block;}
+.ft-sw{transform-box:fill-box;transform-origin:50% 0;animation:ftSwing 5.5s ease-in-out infinite;}
+.ft-xkick{font:600 10.5px 'Inter',sans-serif;letter-spacing:.34em;text-transform:uppercase;color:#a8844a;margin:0 0 6px;}
+.ft-xmas .ft-script{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:56px;line-height:1.02;
+  color:#6b1420;text-shadow:none;margin:0;letter-spacing:-.5px;}
+.ft-xrule{line-height:0;margin:14px auto 4px;}
+.ft-xrule svg{width:200px;height:14px;}
+.ft-xmas .ft-msg{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:500;line-height:1.55;color:#3b2f2a;margin:12px 6px 26px;}
+.ft-xmas .ft-ok{background:#6b1420;color:#f3e3c3;font:600 11.5px 'Inter',sans-serif;letter-spacing:.22em;text-transform:uppercase;
+  padding:13px 38px;border-radius:2px;box-shadow:0 10px 24px rgba(107,20,32,.28);}
+.ft-xmas .ft-ok:hover{background:#561019;}
+.ft-xmas .ft-ok:focus-visible{outline:2px solid #b8925a;outline-offset:3px;}
+.ft-xmas .ft-x{top:20px;right:20px;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;
+  background:transparent;border:1px solid rgba(184,146,90,.5);color:#6b1420;}
+.ft-xmas .ft-x svg{width:11px;height:11px;}
+.ft-xmas .ft-x:hover{background:rgba(184,146,90,.12);}
+.ft-xmas .ft-x:focus-visible{outline:2px solid #b8925a;}
+@media(max-width:480px){
+  .ft-card.ft-xmas{padding:0 24px 28px;}
+  .ft-xorn{margin:0 -24px;}
+  .ft-xmas .ft-script{font-size:44px;}
+  .ft-xmas .ft-msg{font-size:17.5px;}
+}
+
+/* Top bar: gehre pine ki patti par fairy lights, neeche sunehri lakeer */
+body.ft-k-christmas .ft-toran{background-color:#14291c;box-shadow:inset 0 -1px 0 rgba(201,162,99,.75);}
+body.ft-k-christmas .ft-kandil svg{filter:drop-shadow(0 3px 5px rgba(40,20,10,.22));}
+/* Neeche ki patti */
+body.ft-k-christmas .ft-banner{background:linear-gradient(180deg,#fffdf8,#f7efe1);border:1px solid rgba(184,146,90,.65);
+  color:#4a1018;box-shadow:0 8px 24px rgba(60,30,10,.12);}
+body.ft-k-christmas .ft-bmsg{font-family:'Cormorant Garamond',Georgia,serif;font-size:16.5px;font-weight:600;}
+body.ft-k-christmas .ft-banner > svg{width:16px;height:16px;}
+body.ft-k-christmas .ft-hbadge{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:16px;
+  color:#f3e3c3;background:linear-gradient(135deg,#4d0d17,#6b1420);border:1px solid rgba(201,162,99,.85);
+  box-shadow:0 4px 12px rgba(77,13,23,.22);padding:2px 16px 3px;letter-spacing:.2px;}
+body.ft-k-christmas .ft-floor{height:120px;background:radial-gradient(ellipse 60% 100% at 50% 100%,rgba(201,162,99,.14),rgba(201,162,99,0) 75%);}
+/* Chhote sunehre nishaan: title ke baad taara, card ke kone me chamak, khaali jagah me halka pattern */
+body.ft-k-christmas.ft-on.ft-mode-full #topbarTitle::after{width:15px;height:15px;vertical-align:1px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpolygon points='0,-11 2.59,-3.56 10.46,-3.4 4.18,1.36 6.47,8.9 0,4.4 -6.47,8.9 -4.18,1.36 -10.46,-3.4 -2.59,-3.56' fill='%23c9a263'/%3E%3C/svg%3E");}
+body.ft-k-christmas.ft-on.ft-mode-full .ov-card::after{width:14px;height:14px;top:12px;right:12px;opacity:.85;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cpath d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z' fill='%23c9a263'/%3E%3C/svg%3E");}
+body.ft-k-christmas.ft-on.ft-mode-full .main::before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170' viewBox='0 0 170 170'%3E%3Cg fill='%23b8925a' fill-opacity='.16'%3E%3Cpath transform='translate(40 44) scale(.6)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(128 122) scale(.4)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Ccircle cx='120' cy='36' r='1'/%3E%3Ccircle cx='52' cy='132' r='1.2'/%3E%3C/g%3E%3C/svg%3E");}
+
+/* Festival theme switch -- safed pill, chuna hua neela (user ka diya design, 18 Dec) */
+.ft-mode{background:#fff;border:none;padding:4px;gap:2px;
+  box-shadow:0 2px 10px rgba(15,23,42,.10),0 0 0 1px rgba(15,23,42,.06);}
+.ft-mode .lbl{font-size:13px;font-weight:600;color:#1e293b;padding:0 10px 0 12px;}
+.ft-mode button{font:600 13px 'Inter',sans-serif;color:#64748b;padding:5px 13px;border-radius:999px;transition:background .15s,color .15s;}
+.ft-mode button:hover{color:#1e293b;}
+.ft-mode button[aria-pressed="true"]{background:#2f8a3c;color:#fff;box-shadow:0 2px 6px rgba(47,138,60,.35);}
+.ft-mode .sep{width:1px;height:18px;background:#e2e8f0;margin:0 4px 0 6px;}
+.ft-mode .ft-snd{display:inline-flex;align-items:center;gap:6px;color:#475569;}
+.ft-mode .ft-snd svg{width:16px;height:16px;color:#6b9be0;}
+body:not(.ft-mode-full) .ft-mode .ft-snd,body:not(.ft-mode-full) .ft-mode .sep,body:not(.ft-mode-full) .ft-mode.snd-only{display:none;}
+@media(max-width:768px){.ft-mode button{font-size:11.5px;padding:4px 9px;}}
+/* Santa / snowman / gifts / candy cane */
+body.ft-k-christmas .ft-corner{display:flex;flex-direction:row;align-items:flex-end;gap:2px;}
+body.ft-k-christmas .ft-corner svg,body.ft-k-christmas .ft-corner img{animation:none;filter:drop-shadow(0 6px 10px rgba(40,20,10,.16));}
+img.ft-xsm,img.ft-xps{object-fit:contain;display:block;}
+body.ft-k-christmas .ft-corner.ft-rangoli .ft-xsm{width:60px;height:77px;}
+body.ft-k-christmas .ft-corner.ft-rangoli .ft-xcn{width:15px;height:42px;}
+body.ft-k-christmas .ft-corner.ft-diyas .ft-xsa{width:52px;height:59px;animation:ftBob 3.6s ease-in-out infinite;}
+body.ft-k-christmas .ft-corner.ft-diyas .ft-xgf{width:66px;height:59px;}
+@keyframes ftBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(max-width:768px){
+  body.ft-k-christmas .ft-corner.ft-rangoli .ft-xsm{width:40px;height:53px;}
+  body.ft-k-christmas .ft-corner.ft-rangoli .ft-xcn{width:11px;height:31px;}
+  body.ft-k-christmas .ft-corner.ft-diyas .ft-xsa{width:38px;height:43px;}
+  body.ft-k-christmas .ft-corner.ft-diyas .ft-xgf{width:48px;height:43px;}
+}
+.ft-xfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:0 -14px -14px;}
+.ft-xfoot .ft-ok{margin-bottom:16px;}
+.ft-xps{width:50px;height:67px;flex-shrink:0;}
+.ft-xpg{width:64px;height:58px;flex-shrink:0;}
+@media(max-width:480px){.ft-xps{width:38px;height:51px;}.ft-xpg{width:48px;height:43px;}.ft-xfoot .ft-ok{padding:12px 22px;}}
 
 /* Festival Themes admin page -- app ke apne rang */
 .ft-adm-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start;}
@@ -4830,6 +4935,8 @@ function ftLsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 let _ftCur = null;       // chal raha tyohaar (server ka jawab)
 let _ftState = 'none';   // none | popup | decor
 let _ftFirst = null;     // pehle poll ka promise -> purana greeting iska intezaar karta hai
+const FT_BANNER_MS = 10000;   // neeche ki patti kitni der dikhe
+let _ftBanT = 0;
 let _ftPollT = null, _ftPlaceT = null, _ftLastPoll = 0, _ftObs = null, _ftObsT = 0;
 let _ftPopKey = null, _ftPreview = false, _ftPrevFocus = null;
 
@@ -4909,10 +5016,16 @@ function ftRangoli(cls) {
 }
 // Kandil ke rang -- har kandil thoda alag [bahar, andar, phundne]
 const FT_KANDIL_COLS = [['#d9480f', '#ffb300', '#b3261e'], ['#c2185b', '#ff80ab', '#7b1fa2'], ['#00897b', '#ffd54f', '#d84315'], ['#e65100', '#ffe082', '#c62828']];
+// 5 kone wale taare ke points (cx,cy beech, R bahar, r andar)
+function ftStarPts(cx, cy, R, r) {
+  const a = [];
+  for (let k = 0; k < 10; k++) { const ang = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r : R; a.push(ftN(cx + Math.cos(ang) * rr) + ',' + ftN(cy + Math.sin(ang) * rr)); }
+  return a.join(' ');
+}
 // Taara wala aakash kandil (5 kone)
 function ftStarKandilSvg(c) {
   c = c || FT_KANDIL_COLS[1];
-  const pts = (R, r) => { let a = []; for (let k = 0; k < 10; k++) { const ang = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r : R; a.push(ftN(12 + Math.cos(ang) * rr) + ',' + ftN(21 + Math.sin(ang) * rr)); } return a.join(' '); };
+  const pts = (R, r) => ftStarPts(12, 21, R, r);
   return '<svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 0V8" stroke="#7a2e0e" stroke-width="1"/>' +
     '<polygon points="' + pts(11.5, 5) + '" fill="' + c[0] + '"/>' +
     '<polygon points="' + pts(8, 3.5) + '" fill="' + c[1] + '" opacity=".8"/>' +
@@ -4941,10 +5054,256 @@ function ftSparkSvg() {
   return '<svg viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0-6L1.3-1.3L6 0L1.3 1.3L0 6L-1.3 1.3L-6 0L-1.3-1.3Z" fill="#ffd95a"/></svg>';
 }
 
+// ── Christmas -- premium look (18 Dec): burgundy, pine, champagne gold, ivory.
+// Clip-art nahi: metallic baubles, sunehri line-art, warm fairy lights, naram barf. ──
+// Sunehra foil + metallic gole (har SVG apne saath rakhta hai -- ek jaise id, ek jaisa rang)
+function ftXDefs() {
+  return '<defs><linearGradient id="ftxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a32"/>' +
+    '<stop offset=".35" stop-color="#f1dca3"/><stop offset=".6" stop-color="#b8925a"/><stop offset="1" stop-color="#e9d29a"/></linearGradient>' +
+    [['W', '#c24a5c', '#7a1627', '#3a0610'], ['P', '#4f8a68', '#1f4a33', '#0b2116'], ['G', '#fbefc8', '#c9a263', '#7a5a26']].map(c =>
+      '<radialGradient id="ftxb' + c[0] + '" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="' + c[1] + '"/>' +
+      '<stop offset=".55" stop-color="' + c[2] + '"/><stop offset="1" stop-color="' + c[3] + '"/></radialGradient>').join('') + '</defs>';
+}
+// Taara jiske kone baari-baari halke/gehre -- cut kiya hua sona
+function ftXFacetStar(cx, cy, R, r) {
+  const p = ftStarPts(cx, cy, R, r).split(' ');
+  let s = '';
+  for (let i = 0; i < 10; i++) s += '<polygon points="' + cx + ',' + cy + ' ' + p[i] + ' ' + p[(i + 1) % 10] + '" fill="' + (i % 2 ? '#a5823f' : '#efd9a0') + '"/>';
+  return s;
+}
+// Metallic gola: top = topi ka upar, k = W (wine) / P (pine) / G (gold)
+function ftXBall(x, top, r, k) {
+  const cy = top + 3 + r, hx = x - r * .36, hy = cy - r * .42;
+  return '<rect x="' + ftN(x - r * .28) + '" y="' + ftN(top) + '" width="' + ftN(r * .56) + '" height="' + ftN(r * .3 + 1.5) + '" rx=".8" fill="url(#ftxg)"/>' +
+    '<circle cx="' + ftN(x) + '" cy="' + ftN(cy) + '" r="' + ftN(r) + '" fill="url(#ftxb' + k + ')"/>' +
+    '<path d="M' + ftN(x - r * .97) + ' ' + ftN(cy + r * .05) + 'Q' + ftN(x) + ' ' + ftN(cy + r * .45) + ' ' + ftN(x + r * .97) + ' ' + ftN(cy + r * .05) +
+      '" fill="none" stroke="' + (k === 'G' ? '#7a1627' : '#d9bc7e') + '" stroke-width="' + ftN(Math.max(.6, r * .07)) + '"/>' +
+    '<ellipse cx="' + ftN(hx) + '" cy="' + ftN(hy) + '" rx="' + ftN(r * .26) + '" ry="' + ftN(r * .15) + '" transform="rotate(-35 ' + ftN(hx) + ' ' + ftN(hy) + ')" fill="#fff" opacity=".38"/>';
+}
+function ftXBaubleHang(k) {
+  return '<svg viewBox="0 0 24 44" aria-hidden="true">' + ftXDefs() + '<path d="M12 0V17" stroke="#b8925a" stroke-width=".8"/>' + ftXBall(12, 16, 10, k) + '</svg>';
+}
+function ftXStarHang() {
+  return '<svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 0V17" stroke="#b8925a" stroke-width=".8"/>' + ftXFacetStar(12, 28, 11, 4.4) + '</svg>';
+}
+function ftXStarIcon() { return '<svg viewBox="-12 -12 24 24" aria-hidden="true">' + ftXFacetStar(0, 0, 11, 4.4) + '</svg>'; }
+function ftXSpark() {
+  return '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z" fill="#c9a263"/></svg>';
+}
+// Top bar ki patti: sunehra taar, garam safed fairy lights (gehre pine par -- CSS)
+function ftXLightsTile() {
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">' +
+    '<path d="M0 7Q30 25 60 7Q90 25 120 7" fill="none" stroke="#c9a263" stroke-width=".9" opacity=".85"/>';
+  [.1, .3, .5, .7, .9, 1.1, 1.3, 1.5, 1.7, 1.9].forEach(t => {
+    const f = t % 1, x = ftN(t * 60), y = ftN(7 + 36 * f * (1 - f) + 2.5);
+    s += '<circle cx="' + x + '" cy="' + y + '" r="6" fill="#ffcf73" opacity=".14"/><circle cx="' + x + '" cy="' + y + '" r="2.6" fill="#ffe7a8" opacity=".5"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="1.4" fill="#fffaf0"/>';
+  });
+  return s + '</svg>';
+}
+// Banner ke upar ki kataar ka ek bulb (baari-baari timtimata)
+function ftXBulb(i) {
+  return '<svg class="ft-xbulb" style="animation-delay:-' + (i * .37 % 2.6).toFixed(2) + 's" viewBox="0 0 10 12" aria-hidden="true">' +
+    '<circle cx="5" cy="6" r="5" fill="#ffcf73" opacity=".22"/><circle cx="5" cy="6" r="2.2" fill="#ffe7a8"/><circle cx="5" cy="6" r="1.1" fill="#fffaf0"/></svg>';
+}
+// Wreath: teen parat ki pine pattiyan, sunehre ber, patli sunehri ribbon
+function ftXWreath() {
+  let s = '<svg viewBox="-50 -50 100 100" aria-hidden="true">' + ftXDefs() + '<circle r="33" fill="none" stroke="#163020" stroke-width="13"/>';
+  const cols = ['#1f3d2b', '#2d5a3f', '#3f7352'];
+  for (let p = 0; p < 3; p++) {
+    const R = 29 + p * 4, tilt = p % 2 ? 38 : -38;
+    for (let i = 0; i < 30; i++) s += '<ellipse cy="-' + R + '" rx="2.8" ry="8.5" fill="' + cols[p] + '" transform="rotate(' + (i * 12 + p * 4) + ') rotate(' + tilt + ' 0 -' + R + ')"/>';
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 24 - 132) * Math.PI / 180, rr = 31 + (i % 3) * 3;
+    s += '<circle cx="' + ftN(Math.sin(a) * rr) + '" cy="' + ftN(-Math.cos(a) * rr) + '" r="' + (i % 2 ? 1.6 : 2.1) + '" fill="url(#ftxg)"/>';
+  }
+  return s + '<path d="M0 34C-8 26-17 28-14 34C-12 39-5 37 0 34ZM0 34C8 26 17 28 14 34C12 39 5 37 0 34Z" fill="none" stroke="url(#ftxg)" stroke-width="2"/>' +
+    '<path d="M0 34L-6 47M0 34L6 47" stroke="url(#ftxg)" stroke-width="1.8" stroke-linecap="round"/><circle cy="34" r="2.3" fill="url(#ftxg)"/></svg>';
+}
+// Kone ka ped: gehre pine ki teen parat, sunehri kinari aur jhalar, upar cut taara
+function ftXTreeLine() {
+  return '<svg viewBox="0 0 40 56" aria-hidden="true">' + ftXDefs() +
+    '<path d="M20 9L10.5 23H29.5ZM20 17L7.5 35H32.5ZM20 27L4.5 48H35.5Z" fill="#1f3d2b" stroke="url(#ftxg)" stroke-width=".9" stroke-linejoin="round"/>' +
+    '<path d="M13 20Q20 23 27 19M10 31Q20 35 30 30M7.5 43Q20 47 32.5 42" fill="none" stroke="#d9bc7e" stroke-width=".6" opacity=".85"/>' +
+    [[16, 21.5, '#9e2234'], [25, 31.5, '#d9bc7e'], [13, 33, '#d9bc7e'], [22, 44.5, '#9e2234'], [29, 43, '#d9bc7e'], [11, 44, '#9e2234']]
+      .map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.25" fill="' + p[2] + '"/>').join('') +
+    '<rect x="18" y="48" width="4" height="5" fill="url(#ftxg)"/>' + ftXFacetStar(20, 7, 5.5, 2.2) + '</svg>';
+}
+// Popup ke upar latakte gole aur taara (har ek apni lay me jhoolta)
+function ftXOrnaments() {
+  const items = [[62, 40, 'W', 15], [106, 70, 'G', 9], [160, 22, 'S', 16], [214, 60, 'P', 10], [258, 36, 'W', 14]];
+  return '<svg viewBox="0 0 320 104" aria-hidden="true">' + ftXDefs() + items.map((o, i) =>
+    '<g class="ft-sw" style="animation-delay:-' + (i * 1.1).toFixed(1) + 's"><path d="M' + o[0] + ' 0V' + o[1] + '" stroke="#b8925a" stroke-width=".8"/>' +
+      (o[2] === 'S' ? ftXFacetStar(o[0], o[1] + o[3], o[3], o[3] * .4) : ftXBall(o[0], o[1], o[3], o[2])) + '</g>').join('') + '</svg>';
+}
+function ftXRule() {
+  return '<svg viewBox="0 0 200 14" aria-hidden="true"><path d="M10 7H84M116 7H190" stroke="#b8925a" stroke-width=".7"/>' +
+    '<circle cx="88" cy="7" r="1" fill="#b8925a"/><circle cx="112" cy="7" r="1" fill="#b8925a"/>' + ftXFacetStar(100, 7, 6, 2.4) + '</svg>';
+}
+// Naram barf: zyada chhote gole, kuch bade (paas wale) -- tez nahi, dheere
+function ftSnowDots(n) {
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const big = Math.random() < .25, z = (big ? 5 + Math.random() * 4 : 2 + Math.random() * 3).toFixed(1);
+    h += '<i class="ft-flake ft-dot" style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + z + 'px;height:' + z + 'px;--dx:' +
+      ((Math.random() - .5) * 90).toFixed(0) + 'px;--d:' + ((big ? 10 : 14) + Math.random() * 10).toFixed(1) + 's;--dl:' + (-Math.random() * 22).toFixed(1) + 's"></i>';
+  }
+  return h;
+}
+// Popup ke peeche sunehri dhundhli roshni (bokeh)
+function ftBokeh(n) {
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const z = (40 + Math.random() * 110).toFixed(0);
+    h += '<i class="ft-bokeh" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;width:' + z + 'px;height:' + z +
+      'px;--d:' + (7 + Math.random() * 6).toFixed(1) + 's;--dl:' + (-Math.random() * 8).toFixed(1) + 's"></i>';
+  }
+  return h;
+}
+
+// Santa, snowman, gifts, candy cane -- usi premium rang me (soft shading, clip-art nahi)
+function ftXDefs2() {
+  const lin = (id, a, b) => '<linearGradient id="' + id + '" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>';
+  return '<defs>' + lin('ftxw', '#8e1c2e', '#5a0f1b') + lin('ftxq', '#2f6b4a', '#173827') + lin('ftxi', '#fffaf0', '#e9dcc4') + lin('ftxr', '#d6404f', '#8e1c2e') +
+    '<radialGradient id="ftxs" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f3f6fa"/><stop offset="1" stop-color="#d3dde8"/></radialGradient></defs>';
+}
+// Bow: do phande + gaanth (s = size)
+function ftXBow(x, y, s, col) {
+  const c = v => ftN(v * s);
+  return '<path d="M' + x + ' ' + y + 'c' + c(-6) + ' ' + c(-7) + ' ' + c(-13) + ' ' + c(-3) + ' ' + c(-10) + ' 0c' + c(2) + ' ' + c(3) + ' ' + c(7) + ' ' + c(2) + ' ' + c(10) + ' 0z' +
+    'M' + x + ' ' + y + 'c' + c(6) + ' ' + c(-7) + ' ' + c(13) + ' ' + c(-3) + ' ' + c(10) + ' 0c' + c(-2) + ' ' + c(3) + ' ' + c(-7) + ' ' + c(2) + ' ' + c(-10) + ' 0z" fill="' + col + '"/>' +
+    '<circle cx="' + x + '" cy="' + y + '" r="' + c(1.8) + '" fill="' + col + '"/>';
+}
+// Snowman -- user ki di hui PNG (public/xmas-snowman.png, transparent)
+function ftXSnowman(cls) { return '<img class="' + (cls || '') + '" src="/xmas-snowman.png" alt="" aria-hidden="true" decoding="async">'; }
+function ftXGifts(cls) {
+  return '<svg class="' + (cls || '') + '" viewBox="0 0 80 72" aria-hidden="true">' + ftXDefs2() + ftXDefs() +
+    '<ellipse cx="40" cy="69.5" rx="36" ry="2.4" fill="#000" opacity=".12"/>' +
+    '<rect x="4" y="36" width="38" height="33" rx="1.5" fill="url(#ftxw)"/><rect x="2" y="31" width="42" height="8" rx="1.5" fill="#7a1627"/>' +
+    '<rect x="20" y="31" width="6" height="38" fill="url(#ftxg)"/>' +
+    '<rect x="45" y="44" width="30" height="25" rx="1.5" fill="url(#ftxq)"/><rect x="43" y="39" width="34" height="7" rx="1.5" fill="#1c3d2b"/>' +
+    '<rect x="57" y="39" width="6" height="30" fill="url(#ftxg)"/>' + ftXBow(60, 39, 1, 'url(#ftxg)') +
+    '<rect x="13" y="15" width="22" height="16" rx="1.2" fill="url(#ftxi)"/><rect x="11" y="11" width="26" height="6" rx="1.2" fill="#efe4cf"/>' +
+    '<rect x="21.5" y="11" width="5" height="20" fill="#7a1627"/>' + ftXBow(24, 11, .9, '#7a1627') + '</svg>';
+}
+function ftXSanta(cls) {
+  return '<svg class="' + (cls || '') + '" viewBox="0 0 70 80" aria-hidden="true">' + ftXDefs2() +
+    '<path d="M3 80Q7 63 24 61H46Q63 63 67 80Z" fill="url(#ftxr)"/><rect x="31" y="62" width="8" height="18" fill="url(#ftxs)"/>' +
+    '<ellipse cx="35" cy="41" rx="14" ry="12.5" fill="#f5cfb2"/>' +
+    '<path d="M13 31Q17 6 44 7Q60 9 62 25L57 30Z" fill="url(#ftxr)"/>' +
+    '<rect x="10" y="26" width="50" height="9" rx="4.5" fill="url(#ftxs)"/><circle cx="61" cy="27" r="5" fill="url(#ftxs)"/>' +
+    '<circle cx="25.5" cy="44" r="3" fill="#ef8f8f" opacity=".55"/><circle cx="44.5" cy="44" r="3" fill="#ef8f8f" opacity=".55"/>' +
+    '<path d="M27 40q2-2.2 4 0M39 40q2-2.2 4 0" fill="none" stroke="#3b2a22" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path d="M19 45C17 59 25 73 35 75C45 73 53 59 51 45C47 51 43 53 35 53C27 53 23 51 19 45Z" fill="url(#ftxs)"/>' +
+    '<path d="M35 49C30 45 23 47 22 51C27 52 31 51 35 50C39 51 43 52 48 51C47 47 40 45 35 49Z" fill="#fff" stroke="#d8e1eb" stroke-width=".6"/>' +
+    '<circle cx="35" cy="46.6" r="2.8" fill="#e59a84"/></svg>';
+}
+function ftXCane(cls) {
+  const d = 'M14 47V15a6 6 0 0 0-12 0';
+  return '<svg class="' + (cls || '') + '" viewBox="0 0 18 50" aria-hidden="true">' +
+    '<path d="' + d + '" fill="none" stroke="#e4d8c3" stroke-width="5.6" stroke-linecap="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="#fffdf8" stroke-width="4.4" stroke-linecap="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="#a3263a" stroke-width="4.4" stroke-dasharray="3 3.4"/></svg>';
+}
+
 // ── Theme kits: theme_key -> look. Naya tyohaar yahan judta hai. ──
+// fx = popup ke peeche ki chamak, icon = neeche wale banner ke dono taraf
 const FT_KITS = {
-  diwali: { label: 'Diwali', font: 'Great+Vibes&family=Rozha+One', popup: ftDiwaliCard, decorate: ftDiwaliDecorate }
+  diwali: { label: 'Diwali', font: 'Great+Vibes&family=Rozha+One', popup: ftDiwaliCard, decorate: ftDiwaliDecorate,
+    fx: ftBursts, icon: d => ftDiya('', d) },
+  christmas: { label: 'Christmas', font: 'Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600', popup: ftXmasCard, decorate: ftXmasDecorate,
+    fx: () => { const ph = window.innerWidth <= 768; return ftBokeh(ph ? 6 : 10) + ftSnowDots(ph ? 40 : 80); }, icon: ftXStarIcon,
+    snow: true, song: true }     // Full me: screen par barf + Jingle Bells. Lite / Off me dono band
 };
+
+// ── Jingle Bells (James Lord Pierpont, 1857 -- public domain). Web Audio se
+// banta hai, koi file nahi. Ginti 16th note me: 4 = quarter, 16 = whole. ──
+const FT_JB = 'E4 E4 E8|E4 E4 E8|E4 G4 C6 D2|E16|F4 F4 F6 F2|F4 E4 E4 E2 E2|E4 D4 D4 E4|D8 G8|' +
+  'E4 E4 E8|E4 E4 E8|E4 G4 C6 D2|E16|F4 F4 F6 F2|F4 E4 E4 E2 E2|G4 G4 F4 D4|C16';
+const FT_JB_BASS = 'CCCCFCGGCCCCFCGC';
+const FT_HZ = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C3: 130.81, F3: 174.61, G3: 196 };
+let _ftAu = null, _ftAuT = 0;
+// Ghanti jaisi aawaz: kuch sine ek saath, jaldi uthe aur dheere bujhe
+function ftTone(A, t, hz, dur, vol, partials) {
+  partials.forEach(p => {
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain();
+    o.frequency.value = hz * p[0];
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * p[1], t + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(A.out); o.start(t); o.stop(t + dur + .05);
+  });
+}
+// Ghungroo (sleigh bells): halka sa shor, sirf oonchi aawaz
+function ftSleigh(A, t) {
+  const s = A.ctx.createBufferSource(), f = A.ctx.createBiquadFilter(), g = A.ctx.createGain();
+  s.buffer = A.noise; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .12);
+  s.connect(f); f.connect(g); g.connect(A.out); s.start(t); s.stop(t + .15);
+}
+// Ek chakkar (~22 sec) aage ka schedule, khatam hone se 1 sec pehle agla
+function ftJingleLoop() {
+  const A = _ftAu;
+  if (!A) return;
+  if (A.ctx.state !== 'running') { clearTimeout(_ftAuT); _ftAuT = setTimeout(ftJingleLoop, 1500); return; }
+  const U = .085;
+  let t = Math.max(A.ctx.currentTime + .1, A.next || 0);
+  FT_JB.split('|').forEach((bar, i) => {
+    const b0 = t;
+    ftTone(A, b0, FT_HZ[FT_JB_BASS[i] + '3'], 16 * U, .5, [[1, 1], [2, .25]]);
+    for (let k = 0; k < 4; k++) ftSleigh(A, b0 + k * 4 * U);
+    bar.trim().split(' ').forEach(n => {
+      const d = +n.slice(1) * U;
+      ftTone(A, t, FT_HZ[n[0] + '5'], Math.max(d * 1.6, .35), .55, [[1, 1], [2, .4], [3, .15], [4.2, .08]]);
+      t += d;
+    });
+  });
+  A.next = t + 8 * U;                    // chhota sa thahrav, phir shuru se
+  clearTimeout(_ftAuT);
+  _ftAuT = setTimeout(ftJingleLoop, Math.max(500, (A.next - A.ctx.currentTime - 1) * 1000));
+}
+function ftMusicWanted() {
+  return _ftState === 'decor' && ftMode() === 'full' && !!_ftCur && !!ftKit(_ftCur.themeKey).song &&
+    ftLsGet('ftMusic') !== 'off' && !document.hidden;
+}
+// Chahiye to chalao, nahi to band. Browser bina click ke aawaz nahi chalne deta --
+// tab context 'suspended' rehta hai aur pehle click par chalu (neeche listener).
+function ftMusicSync() {
+  if (!ftMusicWanted()) { ftMusicStop(); return; }
+  if (_ftAu) { if (_ftAu.ctx.state === 'suspended') _ftAu.ctx.resume().catch(() => {}); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ctx = new AC(), out = ctx.createGain();
+  out.gain.value = .09; out.connect(ctx.destination);
+  const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .2), ctx.sampleRate), d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  _ftAu = { ctx, out, noise, next: 0 };
+  ftJingleLoop();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+}
+// "Sound on / off" -- har user apne liye (is browser me yaad)
+const FT_SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/>';
+function ftSoundBtn() {
+  const b = document.querySelector('#ftMode .ft-snd');
+  if (!b) return;
+  const on = ftLsGet('ftMusic') !== 'off';
+  b.innerHTML = FT_SPK + (on ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+    : '<path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>') + '</svg>' + (on ? 'Sound on' : 'Sound off');
+  b.setAttribute('aria-pressed', 'false');       // ye toggle hai, "chuna hua" hara nahi
+  b.title = on ? 'Mute Christmas music' : 'Play Christmas music';
+}
+function ftSoundToggle() {
+  ftLsSet('ftMusic', ftLsGet('ftMusic') === 'off' ? 'on' : 'off');
+  ftSoundBtn(); ftMusicSync();
+}
+function ftMusicStop() {
+  clearTimeout(_ftAuT);
+  if (_ftAu) { try { _ftAu.ctx.close(); } catch (e) {} _ftAu = null; }
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+  if (_ftAu && _ftAu.ctx.state === 'suspended') _ftAu.ctx.resume().catch(() => {});
+}, true));
+document.addEventListener('visibilitychange', () => { if (_ftState === 'decor') ftMusicSync(); });   // tab chhupa = chup
 const FT_KIT_PLAIN = { label: 'Plain', popup: ftPlainCard, decorate: () => {} };
 function ftKit(key) { return FT_KITS[key] || FT_KIT_PLAIN; }
 
@@ -4958,6 +5317,17 @@ function ftDiwaliCard(f) {
     '<p class="ft-msg">' + maintEsc(f.message) + '</p>' +
     '<div class="ft-pop-art">' + ftDiya('ft-dy') + ftRangoli('ft-rg') + ftDiya('ft-dy', .7) + '</div>' +
     '<button class="ft-ok" type="button" onclick="ftPopClose()">Thank you</button></div>';
+}
+function ftXmasCard(f) {
+  return '<div class="ft-card ft-xmas">' +
+    '<div class="ft-xorn">' + ftXOrnaments() + '</div>' +
+    '<button class="ft-x" type="button" aria-label="Close" onclick="ftPopClose()"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>' +
+    '<div class="ft-xkick">Season\'s Greetings</div>' +
+    '<h2 class="ft-script" id="ftPopTitle">' + maintEsc(f.title || 'Merry Christmas') + '</h2>' +
+    '<div class="ft-xrule">' + ftXRule() + '</div>' +
+    '<p class="ft-msg">' + maintEsc(f.message) + '</p>' +
+    '<div class="ft-xfoot">' + ftXSnowman('ft-xps') +
+      '<button class="ft-ok" type="button" onclick="ftPopClose()">Thank you</button>' + ftXGifts('ft-xpg') + '</div></div>';
 }
 function ftPlainCard(f) {
   return '<div class="ft-card ft-plain">' +
@@ -5000,9 +5370,9 @@ function ftPopOpen(f, preview) {
   if (!preview) _ftState = 'popup';
   _ftPrevFocus = document.activeElement;
   const w = document.createElement('div');
-  w.id = 'ftPop'; w.className = 'ft-pop';
+  w.id = 'ftPop'; w.className = 'ft-pop ft-pop-' + (FT_KITS[f.themeKey] ? f.themeKey : 'plain');
   w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'ftPopTitle');
-  w.innerHTML = '<div class="ft-pop-fx" aria-hidden="true">' + (f.themeKey === 'diwali' ? ftBursts() : '') + '</div>' + kit.popup(f);
+  w.innerHTML = '<div class="ft-pop-fx" aria-hidden="true">' + (kit.fx ? kit.fx() : '') + '</div>' + kit.popup(f);
   document.body.appendChild(w);
   const ok = w.querySelector('.ft-ok'); if (ok) ok.focus({ preventScroll: true });
 }
@@ -5037,21 +5407,36 @@ function ftDecorate(f) {
   document.body.classList.add('ft-run', 'ft-k-' + (f.themeKey || 'plain'));
   // Full / Lite / Off -- top bar me, bell ke pehle
   const acts = document.getElementById('topbarActions');
-  if (acts && ME && ME.festOwner === true) {       // control sirf owner ke paas
+  // Full / Lite / Off sirf owner ko; "Sound on/off" sabko (apne liye mute, sirf Full me dikhta hai)
+  const owner = !!(ME && ME.festOwner === true);
+  if (acts && (owner || kit.song)) {
     const m = document.createElement('div');
-    m.id = 'ftMode'; m.className = 'ft-mode'; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Festival theme');
-    m.innerHTML = '<span class="lbl">Festival theme</span>' +
-      ['full', 'lite', 'off'].map(k => '<button type="button" data-m="' + k + '" onclick="ftSetMode(this.dataset.m)">' + k[0].toUpperCase() + k.slice(1) + '</button>').join('');
+    m.id = 'ftMode'; m.className = 'ft-mode' + (owner ? '' : ' snd-only'); m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Festival theme');
+    m.innerHTML = (owner ? '<span class="lbl">Festival theme</span>' +
+      ['full', 'lite', 'off'].map(k => '<button type="button" data-m="' + k + '" onclick="ftSetMode(this.dataset.m)">' + k[0].toUpperCase() + k.slice(1) + '</button>').join('') : '') +
+      (kit.song ? (owner ? '<span class="sep"></span>' : '') + '<button type="button" class="ft-snd" onclick="ftSoundToggle()"></button>' : '');
     acts.insertBefore(m, acts.firstChild);
+  }
+  // Poori screen par girti barf (sirf Full) -- clicks nahi rokti
+  if (kit.snow) {
+    const sf = document.createElement("div");
+    sf.className = "ft-snowfall ft-deco"; sf.setAttribute("aria-hidden", "true");
+    sf.innerHTML = ftSnowDots(window.innerWidth <= 768 ? 45 : 90);
+    document.body.appendChild(sf);
   }
   // Neeche ki patti -- sirf message, date nahi
   const b = document.createElement('div');
   b.id = 'ftBanner'; b.className = 'ft-banner'; b.setAttribute('role', 'note');
-  b.innerHTML = (f.themeKey === 'diwali' ? ftDiya('', .3) : '') + '<div class="ft-bmsg"></div>' + (f.themeKey === 'diwali' ? ftDiya('', 1.1) : '');
+  b.innerHTML = (kit.icon ? kit.icon(.3) : '') + '<div class="ft-bmsg"></div>' + (kit.icon ? kit.icon(1.1) : '');
   b.querySelector('.ft-bmsg').textContent = f.message || '';
   b.title = f.message || '';
   b.addEventListener('click', () => { if (b.classList.contains('ft-clamped') || b.classList.contains('open')) { b.classList.toggle('open'); ftPad(); } });
   document.body.appendChild(b);
+  clearTimeout(_ftBanT);
+  _ftBanT = setTimeout(() => {
+    b.classList.add('ft-gone'); document.body.classList.add('ft-ban-gone');
+    document.body.style.removeProperty('--ft-pad'); ftPlace();
+  }, FT_BANNER_MS);
   kit.decorate(f);
   ftApplyMode();
   ftPlace();
@@ -5065,20 +5450,27 @@ function ftDecorate(f) {
   }
 }
 function ftUndecorate() {
+  clearTimeout(_ftBanT);
   clearInterval(_ftPlaceT); _ftPlaceT = null;
   if (_ftObs) { _ftObs.disconnect(); _ftObs = null; }
+  ftMusicStop();
   document.querySelectorAll('.ft-deco,#ftBanner,#ftMode').forEach(el => el.remove());
   [...document.body.classList].forEach(c => { if (c.indexOf('ft-') === 0) document.body.classList.remove(c); });   // copy -- live list par hatane se kuch chhoot jaate the
   document.body.style.removeProperty('--ft-pad');
   if (_ftState === 'decor') _ftState = 'none';
 }
 
-function ftDiwaliDecorate() {
+// Sajawat ka dhaancha sabke liye ek -- har tyohaar sirf apni art deta hai:
+//   strip  = top bar ki patti (SVG tile)     hang(i) = latakne wali cheez
+//   spark  = upar ki chamak                  sky(phone) = Full me card ke peeche
+//   row(i), rowN(phone) = banner ke upar ki kataar
+//   left / right = kone, badge = banner ka badge { text, lang }
+function ftDecorKit(o) {
   const tb = document.querySelector('#mainContent .topbar');
   if (tb) {
     const t = document.createElement('div');
     t.className = 'ft-toran ft-deco'; t.setAttribute('aria-hidden', 'true');
-    t.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(ftToranTile()) + '")';
+    t.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(o.strip) + '")';
     tb.insertBefore(t, tb.firstChild);
   }
   const add = (cls, html) => {
@@ -5087,58 +5479,89 @@ function ftDiwaliDecorate() {
     document.body.appendChild(el); return el;
   };
   const phone = window.innerWidth <= 768;
-  // Kandil: Lite me 4 (phone 2), Full me 6 (phone 3) -- heera aur taara baari-baari, rang alag
+  // Latakne wali: Lite me 4 (phone 2), Full me 6 (phone 3)
   const nK = phone ? 3 : 6, nLite = phone ? 2 : 4;
   for (let i = 0; i < nK; i++) {
-    const c = FT_KANDIL_COLS[i % FT_KANDIL_COLS.length];
-    const k = add('ft-kandil' + (i >= nLite ? ' ft-full-only' : ''), i % 2 ? ftStarKandilSvg(c) : ftKandilSvg(c));
+    const k = add('ft-kandil' + (i >= nLite ? ' ft-full-only' : ''), o.hang(i));
     k.style.animationDelay = (i * -1.3) + 's';
   }
   for (let i = 0; i < (phone ? 7 : 14); i++) {
-    const s = add('ft-spark' + (i >= (phone ? 5 : 9) ? ' ft-full-only' : ''), ftSparkSvg());
+    const s = add('ft-spark' + (i >= (phone ? 5 : 9) ? ' ft-full-only' : ''), o.spark);
     const z = 7 + Math.random() * 6;
     s.style.width = s.style.height = z.toFixed(0) + 'px';
     s.style.animationDuration = (5 + Math.random() * 4).toFixed(1) + 's';
     s.style.animationDelay = (-Math.random() * 8).toFixed(1) + 's';
   }
-  // Aasmaan (sirf Full): udte kandil + halki aatishbaazi, sab card ke peeche
+  // Aasmaan (sirf Full) -- card ke peeche
   const sky = document.createElement('div');
   sky.className = 'ft-sky ft-deco'; sky.setAttribute('aria-hidden', 'true');
-  let h = '';
-  for (let i = 0; i < (phone ? 4 : 8); i++) {
-    h += '<div class="ft-fly" style="left:' + (4 + Math.random() * 90).toFixed(1) + '%;animation-duration:' + (26 + Math.random() * 16).toFixed(1) +
-      's;animation-delay:' + (-Math.random() * 40).toFixed(1) + 's;transform-origin:50% 0">' + ftSkyLanternSvg() + '</div>';
-  }
-  const cols = ['#ffc83d', '#ff9800', '#ff8fab', '#ffd95a', '#f06292'];
-  for (let b = 0; b < (phone ? 2 : 4); b++) {
-    h += '<div class="ft-burst" style="left:' + (10 + Math.random() * 80).toFixed(0) + '%;top:' + (14 + Math.random() * 30).toFixed(0) + '%">';
-    for (let k = 0; k < 14; k++) {
-      const a = k / 14 * Math.PI * 2, r = 40 + (k % 3) * 12;
-      h += '<i style="background:' + cols[(k + b) % cols.length] + ';--dx:' + Math.round(Math.cos(a) * r) + 'px;--dy:' + Math.round(Math.sin(a) * r) + 'px;animation-delay:' + (b * 1.6).toFixed(1) + 's"></i>';
-    }
-    h += '</div>';
-  }
-  sky.innerHTML = h;
+  sky.innerHTML = o.sky(phone);
   document.body.appendChild(sky);
-  // Deepmala -- banner ke upar kinare par diyon ki kataar (sirf Full)
+  // Banner ke upar kinare par kataar (sirf Full)
   const ban = document.getElementById('ftBanner');
-  if (ban) {
+  if (ban && o.rowN(phone) > 0) {
     const dm = document.createElement('div');
     dm.className = 'ft-deepmala ft-deco'; dm.setAttribute('aria-hidden', 'true');
-    let d = ''; for (let i = 0; i < (phone ? 9 : 21); i++) d += ftDiya('', (i * .37 % 1.6).toFixed(2));
+    let d = ''; for (let i = 0; i < o.rowN(phone); i++) d += o.row(i);
     dm.innerHTML = d;
     ban.appendChild(dm);
   }
-  add('ft-corner ft-rangoli', ftRangoli() + '<span class="ft-rpill ft-full-only" lang="hi">शुभ दीपावली</span>');
+  if (o.left) add('ft-corner ft-rangoli', o.left);
   const fl = document.createElement('div');
   fl.className = 'ft-floor ft-deco ft-full-only'; fl.setAttribute('aria-hidden', 'true');
   document.body.appendChild(fl);
-  if (ban) {                                     // banner me Hindi badge (Full, desktop)
+  if (ban) {                                     // banner me badge (Full, desktop)
     const hb = document.createElement('span');
-    hb.className = 'ft-hbadge ft-full-only'; hb.lang = 'hi'; hb.textContent = 'दीपावली की हार्दिक शुभकामनाएँ';
+    hb.className = 'ft-hbadge ft-full-only'; if (o.badge.lang) hb.lang = o.badge.lang; hb.textContent = o.badge.text;
     ban.insertBefore(hb, ban.querySelector('.ft-bmsg'));
   }
-  add('ft-corner ft-diyas', ftDiya('', 0) + ftDiya('', .6));
+  if (o.right) add('ft-corner ft-diyas', o.right);
+}
+
+function ftDiwaliDecorate() {
+  ftDecorKit({
+    strip: ftToranTile(),
+    hang: i => { const c = FT_KANDIL_COLS[i % FT_KANDIL_COLS.length]; return i % 2 ? ftStarKandilSvg(c) : ftKandilSvg(c); },
+    spark: ftSparkSvg(),
+    // udte kandil + halki aatishbaazi
+    sky: phone => {
+      let h = '';
+      for (let i = 0; i < (phone ? 4 : 8); i++) {
+        h += '<div class="ft-fly" style="left:' + (4 + Math.random() * 90).toFixed(1) + '%;animation-duration:' + (26 + Math.random() * 16).toFixed(1) +
+          's;animation-delay:' + (-Math.random() * 40).toFixed(1) + 's;transform-origin:50% 0">' + ftSkyLanternSvg() + '</div>';
+      }
+      const cols = ['#ffc83d', '#ff9800', '#ff8fab', '#ffd95a', '#f06292'];
+      for (let b = 0; b < (phone ? 2 : 4); b++) {
+        h += '<div class="ft-burst" style="left:' + (10 + Math.random() * 80).toFixed(0) + '%;top:' + (14 + Math.random() * 30).toFixed(0) + '%">';
+        for (let k = 0; k < 14; k++) {
+          const a = k / 14 * Math.PI * 2, r = 40 + (k % 3) * 12;
+          h += '<i style="background:' + cols[(k + b) % cols.length] + ';--dx:' + Math.round(Math.cos(a) * r) + 'px;--dy:' + Math.round(Math.sin(a) * r) + 'px;animation-delay:' + (b * 1.6).toFixed(1) + 's"></i>';
+        }
+        h += '</div>';
+      }
+      return h;
+    },
+    row: i => ftDiya('', (i * .37 % 1.6).toFixed(2)),
+    rowN: phone => phone ? 9 : 21,
+    left: ftRangoli() + '<span class="ft-rpill ft-full-only" lang="hi">शुभ दीपावली</span>',
+    badge: { text: 'दीपावली की हार्दिक शुभकामनाएँ', lang: 'hi' },
+    right: ftDiya('', 0) + ftDiya('', .6)
+  });
+}
+
+function ftXmasDecorate() {
+  const hangs = ['W', 'S', 'P', 'G', 'S', 'W'];
+  ftDecorKit({
+    strip: ftXLightsTile(),
+    hang: i => hangs[i % 6] === 'S' ? ftXStarHang() : ftXBaubleHang(hangs[i % 6]),
+    spark: ftXSpark(),
+    sky: () => '',                     // barf saamne wali .ft-snowfall me (Snow button)
+    row: () => '', rowN: () => 0,      // banner ke upar kataar nahi -- content se takrati thi
+    // Kone: snowman + candy cane, Santa + gifts. Jagah khaali na ho to ftPlace chhupa deta hai
+    left: ftXSnowman('ft-xsm') + ftXCane('ft-xcn'),
+    right: ftXSanta('ft-xsa') + ftXGifts('ft-xgf'),
+    badge: { text: 'Merry Christmas & a Happy New Year' }
+  });
 }
 
 // Full / Lite / Off (har user ka apna, is browser me yaad)
@@ -5163,15 +5586,20 @@ function ftApplyMode() {
   const ban = document.getElementById('ftBanner'); if (ban) ban.style.display = m === 'off' ? 'none' : '';
   document.querySelectorAll('.ft-deco').forEach(el => { el.style.display = m === 'off' ? 'none' : ''; });
   if (m === 'off') document.body.style.removeProperty('--ft-pad');
+  ftSoundBtn();
+  ftMusicSync();
   ftPlace();
 }
 
 // Banner jitna uncha hai utni jagah main content ke neeche -- kuch na chhupe
 function ftPad() {
   const b = document.getElementById('ftBanner');
-  if (!b || ftMode() === 'off') return;
+  if (!b || ftMode() === 'off' || b.classList.contains('ft-gone')) return;
   const m = b.querySelector('.ft-bmsg');
   if (m && !b.classList.contains('open')) b.classList.toggle('ft-clamped', m.scrollHeight > m.clientHeight + 1);
+  const main = document.getElementById('mainContent');
+  if (main && window.innerWidth > 768) b.style.left = Math.round(Math.max(0, main.getBoundingClientRect().left) + 16) + 'px';
+  else b.style.removeProperty('left');
   const r = b.getBoundingClientRect();
   const extra = ftMode() === 'full' && b.querySelector('.ft-deepmala') ? 18 : 0;   // diyon ki kataar banner ke upar
   document.body.style.setProperty('--ft-pad', Math.ceil(window.innerHeight - r.top + 12 + extra) + 'px');
@@ -5213,7 +5641,7 @@ function ftPlace() {
   const top = Math.round(tb.getBoundingClientRect().bottom) - 1;
   const ml = Math.max(0, main.getBoundingClientRect().left), mw = window.innerWidth - ml;
   const ban = document.getElementById('ftBanner');
-  const banTop = ban ? ban.getBoundingClientRect().top - (ftMode() === 'full' && ban.querySelector('.ft-deepmala') ? 18 : 0) : window.innerHeight;
+  const banTop = ban && !ban.classList.contains('ft-gone') ? ban.getBoundingClientRect().top - (ftMode() === 'full' && ban.querySelector('.ft-deepmala') ? 18 : 0) : window.innerHeight;
 
   const kands = [...document.querySelectorAll('.ft-kandil')];
   const taken = [];
@@ -5408,7 +5836,7 @@ async function ftAdmDelete() {
 // Sirf owner ko dikhta hai -- kuch save nahi hota
 function ftAdmPreview() {
   const b = ftAdmForm();
-  ftPopOpen({ themeKey: b.themeKey, title: b.title || 'Happy Diwali', message: b.message || '(message)', key: 'preview' }, true);
+  ftPopOpen({ themeKey: b.themeKey, title: b.title || ftKit(b.themeKey).label, message: b.message || '(message)', key: 'preview' }, true);
 }
 
 async function init() {
@@ -5654,7 +6082,7 @@ const ROUTES = [
   { slug: 'pc', page: 'crm', get: () => _crmTab, set: v => { _crmTab = v; }, go: (v, el) => switchCRMTab(v, el),
     tabs: [['', 'upcoming', 'crmTabUncompleted'], ['overdue', 'overdue', 'crmTabOverdue']] },
   { slug: 'hr-reporting', page: 'hrreport', get: () => _obView, set: v => { _obView = v; _obOpenId = ''; }, go: v => obSetView(v),
-    ok: v => !(_ob && !_ob.canManage && (v === 'pipeline' || v === 'tracking')),
+    ok: v => !(_ob && !_ob.canView && (v === 'pipeline' || v === 'tracking')),
     tabs: [['', ''], ['pipeline', 'pipeline'], ['my-steps', 'mine'], ['tracking', 'tracking'], ['workflow', 'workflow']] },
   { slug: 'maintenance', page: 'maintenance', get: () => _maintView, go: (v, el) => switchMaintView(v, el), ok: (v, el) => !el || el.style.display !== 'none',
     tabs: [['', 1, 'maintTab1'], ['maintenance-2', 2, 'maintTab2']] },
@@ -9099,11 +9527,12 @@ async function loadOnboarding(force) {
     return;
   }
   _ob = r;
-  if (!_obView) _obView = r.canManage ? 'pipeline' : 'mine';
-  if (!r.canManage && (_obView === 'pipeline' || _obView === 'tracking')) _obView = 'mine';
+  if (r.canView === undefined) r.canView = r.canManage;   // purana server
+  if (!_obView) _obView = r.canView ? 'pipeline' : 'mine';
+  if (!r.canView && (_obView === 'pipeline' || _obView === 'tracking')) _obView = 'mine';
   if (_obOpenId && (!r.canManage || !obJoinee(_obOpenId))) _obOpenId = '';
   const nb = document.getElementById('obNewBtn');
-  if (nb) nb.style.display = r.canManage ? '' : 'none';
+  if (nb) nb.style.display = (r.canAdd || r.canManage) ? '' : 'none';
   const ab = document.getElementById('obAdminBtn');
   if (ab) ab.style.display = r.canManage ? '' : 'none';
   obRender();
@@ -9133,9 +9562,9 @@ function obRender() {
   obRenderKpis();
   const myPending = obMySteps().filter(x => x.s.current).length;
   const tabs = [];
-  if (_ob.canManage) tabs.push(['pipeline', '&#129517; Pipeline']);
+  if (_ob.canView) tabs.push(['pipeline', '&#129517; Pipeline']);
   tabs.push(['mine', '&#9989; My Steps' + (myPending ? ' <span class="ob-tcount">' + myPending + '</span>' : '')]);
-  if (_ob.canManage) tabs.push(['tracking', '&#128202; Tracking']);
+  if (_ob.canView) tabs.push(['tracking', '&#128202; Tracking']);
   tabs.push(['workflow', '&#9881;&#65039; Workflow']);
   document.getElementById('obTabs').innerHTML = tabs.map(t =>
     '<div class="tab' + (_obView === t[0] && !_obOpenId ? ' active' : '') + '" onclick="obSetView(\'' + t[0] + '\')">' + t[1] + '</div>').join('');
@@ -9155,7 +9584,7 @@ function obRenderKpis() {
   const el = document.getElementById('obKpis');
   const card = (cls, label, n, sub) => '<div class="ov-card ' + cls + '"><div class="label">' + label + '</div>' +
     '<div class="number">' + n + '</div>' + (sub ? '<div class="ob-ksub">' + sub + '</div>' : '') + '</div>';
-  if (_ob.canManage) {
+  if (_ob.canView) {
     const act = _ob.joinees.filter(j => obState(j) === 'active');
     const week = act.filter(j => { const d = obDays(_ob.today, j.joiningDate); return d >= 0 && d <= 7; }).length;
     const cur = act.map(obCur).filter(Boolean);
@@ -9178,6 +9607,8 @@ function obRenderKpis() {
 // Chalu step ke button. Step 1 = details ka popup; Step 2 Director Review = Approve /
 // Reject; Step 3 = baaki details ka popup (Done ke baad lock)
 function obActBtns(j, s) {
+  // Sirf dekhne wale ko doosre ka step dikhta hai -- button sirf HR / us step ke doer ko
+  if (!_ob.canManage && String(s.doerId) !== String(_ob.me.id)) return '';
   const jid = obE(j.id);
   if (obDef(s.no).dataInputs) {
     return '<button class="btn btn-green btn-sm" onclick="obOpenInputs(\'' + jid + '\')" title="Candidate ki details bharo, phir Done">&#10003; Done</button>';
@@ -9392,9 +9823,9 @@ function obAllRows() {
       '<td><div class="ob-mini"><div class="ob-pbar"><i style="width:' + pct + '%"></i></div>' + p.done + '/' + p.total + '</div></td>' +
       '<td>' + (s && st === 'active' ? (s.doerName ? obE(s.doerName) : '<span class="ob-warn">doer not set</span>') : '-') + '</td>' +
       '<td>' + (s && st === 'active' ? obChip(s) : '') + '</td>' +
-      '<td><div class="ob-rowacts" onclick="event.stopPropagation()">' +
+      '<td>' + (_ob.canManage ? '<div class="ob-rowacts" onclick="event.stopPropagation()">' +
         '<button class="ob-iconbtn" title="Edit" onclick="obOpenJoinee(\'' + obE(j.id) + '\')">&#9999;&#65039;</button>' +
-        '<button class="ob-iconbtn del" title="Delete" onclick="obDelete(\'' + obE(j.id) + '\')">&#128465;</button></div></td></tr>';
+        '<button class="ob-iconbtn del" title="Delete" onclick="obDelete(\'' + obE(j.id) + '\')">&#128465;</button></div>' : '') + '</td></tr>';
   }).join('');
 }
 
