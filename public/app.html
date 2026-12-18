@@ -501,6 +501,16 @@ textarea.gold-inp{resize:vertical;}
 .nav-item svg{width:18px;height:18px;flex-shrink:0;transition:all .2s;}
 .nav-label-text{opacity:0;transition:opacity .2s .1s;}
 .sidebar:hover .nav-label-text{opacity:1;}
+/* Approvals ki ginti. Band sidebar me icon ke DAAYEIN, upar-neeche (pehle icon ke upar chadh
+   jaati thi aur "48" gol 16px me thunsa hota tha); khula sidebar me line ke aakhir me. */
+#nav-approvals{overflow:visible;}
+.nav-badges{position:absolute;left:31px;top:3px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;pointer-events:none;}
+.nav-badge{min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#ef4444;color:#fff;
+  font-size:9px;font-weight:700;line-height:1;align-items:center;justify-content:center;box-shadow:0 0 0 2px #03170e;}
+.nav-badge.green{background:#059669;order:2;}
+.sidebar:hover .nav-badges,body.sb-pinned .nav-badges{position:static;margin-left:auto;flex-direction:row;align-items:center;gap:4px;}
+.sidebar:hover .nav-badge,body.sb-pinned .nav-badge{min-width:18px;height:18px;padding:0 5px;font-size:10px;box-shadow:none;}
+.sidebar:hover .nav-badge.green,body.sb-pinned .nav-badge.green{order:0;}
 .nav-item:hover{
   background:rgba(16,185,129,.1);color:#a7f3d0;
   border-left-color:rgba(16,185,129,.4);
@@ -2151,8 +2161,7 @@ body.ft-k-christmas .ft-corner.ft-diyas .ft-xgf{width:66px;height:59px;}
     <div class="nav-item" id="nav-approvals" onclick="navigate('approvals',this)" style="position:relative">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       <span class="nav-label-text">Approvals</span>
-      <span id="approvalBadge" style="display:none;position:absolute;top:6px;right:8px;background:#ef4444;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;font-weight:700;align-items:center;justify-content:center">0</span>
-      <span id="transferBadge" style="display:none;position:absolute;top:6px;right:26px;background:#059669;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;font-weight:700;align-items:center;justify-content:center">0</span>
+      <span class="nav-badges"><span id="transferBadge" class="nav-badge green" style="display:none">0</span><span id="approvalBadge" class="nav-badge" style="display:none">0</span></span>
     </div>
     <div class="nav-item" id="nav-users" style="display:none" onclick="navigate('users',this)">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
