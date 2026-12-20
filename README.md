@@ -21,7 +21,12 @@ Kuch bhi badla to hPanel se app **Restart** karo.
 npm install
 npm start          # .env ka PORT (jaise http://localhost:3001)
 npm test           # daily reminder ke test -- asli DB/WhatsApp ko haath nahi lagta
+npm run test:e2e   # Playwright: har page desktop (Chrome/Firefox/Safari) + phone par khol ke check
 ```
+
+Playwright (`tests/`) sirf **local** MySQL par chalta hai (`.env` me DB_HOST localhost
+na ho to mana kar deta hai). Pehli baar local DB me `e2e@test.local` admin bana deta
+hai. Kuch save nahi karta, sirf page khol ke dekhta hai. Report: `npx playwright show-report`.
 
 ⚠️ `.env` me agar **live** database ka pata hai to local app asli data badalti hai,
 aur WhatsApp `enabled` ho to asli message bhi bhej sakti hai. Local ke liye alag
