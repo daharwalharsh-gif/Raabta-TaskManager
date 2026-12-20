@@ -303,7 +303,8 @@ textarea.gold-inp{resize:vertical;}
 .ob-arow .o{font-size:11.5px;color:#94a3b8;margin-top:1px;}
 .ob-arow .ob-wloc > div{grid-template-columns:52px 1fr;}
 .ob-aph{position:sticky;top:0;z-index:1;color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:6px 12px;}
-@media(max-width:620px){ .ob-arow{grid-template-columns:30px minmax(0,1fr);} .ob-arow > .ob-asel{grid-column:1 / -1;} }
+@media(max-width:620px){ .ob-arow{grid-template-columns:30px minmax(0,1fr);} .ob-arow > .ob-asel,.ob-arow > .ob-atat{grid-column:1 / -1;}
+  #obAdminBody > .ob-ahead{display:none;} /* 4 column wali heading 2 column rows par chadh rahi thi */ }
 /* All list ke Edit / Delete */
 .ob-iconbtn{font-family:inherit;width:30px;height:30px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;}
 .ob-iconbtn:hover{background:#f8fafc;border-color:#cbd5e1;}
@@ -401,6 +402,34 @@ textarea.gold-inp{resize:vertical;}
   .ob-mside{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between;}
   .ob-kpis .ov-card .number{font-size:26px;}
   .ob-pcard{flex-basis:180px;}
+}
+/* HR Reporting phone par: 860px ki table me Current Step / Status / buttons
+   screen se bahar the. Maintenance jaisa -- har row ek card, column ka naam
+   data-lbl se. Sirf #page-hrreport: FMS Tracking bhi .ob-list use karta hai. */
+@media(max-width:768px){
+  #page-hrreport .ob-tabs{display:grid;grid-template-columns:1fr 1fr;}
+  #page-hrreport .ob-tabs .tab{text-align:center;}
+  #page-hrreport .ob-twrap2{overflow-x:visible;background:#f8fafc;padding:4px 0;}
+  #page-hrreport .ob-list{min-width:0;}
+  #page-hrreport .ob-list thead{display:none;}
+  #page-hrreport .ob-list,#page-hrreport .ob-list tbody,#page-hrreport .ob-list tr,#page-hrreport .ob-list td{display:block;width:auto;}
+  #page-hrreport .ob-list tbody tr{background:#fff;border:1px solid #e8edf4;border-radius:14px;margin:8px 12px;padding:12px 14px;
+    box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  #page-hrreport .ob-list tbody tr.lt{border-left:3px solid #ef4444;}
+  #page-hrreport .ob-list tr.lt td:first-child{box-shadow:none;}
+  #page-hrreport .ob-list td{border:none;padding:3px 0;min-width:0 !important;overflow-wrap:anywhere;}
+  #page-hrreport .ob-list td:empty,#page-hrreport .ob-rowacts:empty{display:none;}
+  #page-hrreport .ob-list td.ob-emp{padding-bottom:6px;}
+  #page-hrreport .ob-list td[data-lbl]{position:relative;padding-left:90px;min-height:18px;}
+  #page-hrreport .ob-list td[data-lbl]::before{content:attr(data-lbl);position:absolute;left:0;top:5px;width:84px;
+    font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.3px;line-height:1.4;}
+  #page-hrreport .ob-list .ob-dt span{display:inline;margin-left:6px;}
+  #page-hrreport .ob-rowacts{justify-content:flex-start;flex-wrap:wrap;padding-top:6px;}
+  #page-hrreport .ob-list tr:has(.empty){background:transparent;border:none;box-shadow:none;margin:0;padding:0;}
+  /* Tracking: 22 dot side me scroll hote hain, naam ka column apni jagah ruka rahe */
+  #page-hrreport .ob-track .ob-tname{position:sticky;left:0;z-index:1;background:#fff;min-width:120px;box-shadow:2px 0 4px rgba(0,0,0,.06);}
+  #page-hrreport .ob-track th.ob-tname{z-index:2;background:#f8fafc;}
+  #page-hrreport .ob-legend span:last-child{display:none;}   /* "mouse le jao" -- phone par mouse nahi */
 }
 /* Grid ka column apne content se chhota ho hi nahi sakta jab tak min-width:0
    na ho. Andar table 860px chaudi hai, isliye poora page daayein khisak kar
@@ -9789,11 +9818,11 @@ function obListHtml() {
         const mine = String(s.doerId) === String(_ob.me.id);
         return '<tr class="' + (s.status === 'late' ? 'lt' : '') + '">' +
           '<td class="ob-emp" style="cursor:pointer" onclick="obOpenDrawer(\'' + obE(j.id) + '\')"><b>' + obE(j.name) + '</b><span>' + obE(j.designation) + '</span></td>' +
-          '<td>' + obE(j.location) + '</td>' +
-          '<td class="ob-dt">' + maintDate(j.joiningDate) + '<span>' + obE(obJoinRel(j)) + '</span></td>' +
-          '<td class="ob-dt"><b>' + (s.plan ? maintDate(s.plan) : '-') + '</b><span>' + obE(obPlanRel(s)) + '</span></td>' +
-          '<td style="min-width:190px">' + (m ? obDoerSelect(s.doerId, s.manualDoer, '\'step\',\'' + obE(j.id) + '\',' + s.no) : obE(s.doerName || '-')) + '</td>' +
-          '<td>' + obChip(s) + '</td>' +
+          '<td data-lbl="Location">' + obE(j.location) + '</td>' +
+          '<td class="ob-dt" data-lbl="Joining">' + maintDate(j.joiningDate) + '<span>' + obE(obJoinRel(j)) + '</span></td>' +
+          '<td class="ob-dt" data-lbl="Plan Date"><b>' + (s.plan ? maintDate(s.plan) : '-') + '</b><span>' + obE(obPlanRel(s)) + '</span></td>' +
+          '<td style="min-width:190px" data-lbl="Doer">' + (m ? obDoerSelect(s.doerId, s.manualDoer, '\'step\',\'' + obE(j.id) + '\',' + s.no) : obE(s.doerName || '-')) + '</td>' +
+          '<td data-lbl="Status">' + obChip(s) + '</td>' +
           '<td><div class="ob-rowacts">' + ((m || mine) ? obActBtns(j, s) : '') +
             (m ? '<button class="btn btn-outline btn-sm" onclick="obStepAction(\'' + obE(j.id) + '\',' + s.no + ',\'na\')" title="Is employee par ye step lagu nahi">N/A</button>' : '') + '</div></td></tr>';
       }).join('') + '</tbody></table></div></div>';
@@ -9828,12 +9857,12 @@ function obAllRows() {
       : '<div class="ob-cur"><div class="ob-num sm" style="background:' + obPhase(obDef(s.no).phase).color + '">' + s.no + '</div><b>' + obE(obDef(s.no).title) + '</b></div>';
     return '<tr class="click' + (s && s.status === 'late' && st === 'active' ? ' lt' : '') + '" onclick="obOpenDrawer(\'' + obE(j.id) + '\')">' +
       '<td class="ob-emp"><b>' + obE(j.name) + '</b><span>' + obE(j.designation) + '</span></td>' +
-      '<td>' + obE(j.location) + '</td>' +
-      '<td class="ob-dt">' + maintDate(j.joiningDate) + '<span>' + obE(obJoinRel(j)) + '</span></td>' +
-      '<td style="min-width:220px">' + curCell + '</td>' +
-      '<td><div class="ob-mini"><div class="ob-pbar"><i style="width:' + pct + '%"></i></div>' + p.done + '/' + p.total + '</div></td>' +
-      '<td>' + (s && st === 'active' ? (s.doerName ? obE(s.doerName) : '<span class="ob-warn">doer not set</span>') : '-') + '</td>' +
-      '<td>' + (s && st === 'active' ? obChip(s) : '') + '</td>' +
+      '<td data-lbl="Location">' + obE(j.location) + '</td>' +
+      '<td class="ob-dt" data-lbl="Joining">' + maintDate(j.joiningDate) + '<span>' + obE(obJoinRel(j)) + '</span></td>' +
+      '<td style="min-width:220px" data-lbl="Current Step">' + curCell + '</td>' +
+      '<td data-lbl="Progress"><div class="ob-mini"><div class="ob-pbar"><i style="width:' + pct + '%"></i></div>' + p.done + '/' + p.total + '</div></td>' +
+      '<td data-lbl="Doer">' + (s && st === 'active' ? (s.doerName ? obE(s.doerName) : '<span class="ob-warn">doer not set</span>') : '-') + '</td>' +
+      '<td data-lbl="Status">' + (s && st === 'active' ? obChip(s) : '') + '</td>' +
       '<td>' + (_ob.canManage ? '<div class="ob-rowacts" onclick="event.stopPropagation()">' +
         '<button class="ob-iconbtn" title="Edit" onclick="obOpenJoinee(\'' + obE(j.id) + '\')">&#9999;&#65039;</button>' +
         '<button class="ob-iconbtn del" title="Delete" onclick="obDelete(\'' + obE(j.id) + '\')">&#128465;</button></div>' : '') + '</td></tr>';
