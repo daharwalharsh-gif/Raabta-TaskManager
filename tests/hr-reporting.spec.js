@@ -41,6 +41,16 @@ test('employee list: cards on phone, table on desktop', async ({ page }) => {
   }
 });
 
+test('phone bottom bar has an HR button that opens HR Reporting', async ({ page }) => {
+  test.skip(!isPhone(page), 'phone layout only');
+  await page.locator('#mob-dashboard').click();
+  await expect(page.locator('#page-dashboard')).toHaveClass(/active/);
+  const hr = page.locator('#mob-hrreport');
+  await hr.click();
+  await expect(page.locator('#page-hrreport')).toHaveClass(/active/);
+  await expect(hr).toHaveClass(/active/);
+});
+
 test('tracking keeps the employee name in view on phone', async ({ page }) => {
   test.skip(!isPhone(page), 'phone layout only');
   await page.locator('#obTabs .tab', { hasText: 'Tracking' }).click();

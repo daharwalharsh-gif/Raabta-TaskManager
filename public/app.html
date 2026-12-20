@@ -2154,6 +2154,10 @@ body.ft-k-christmas .ft-corner.ft-diyas .ft-xgf{width:66px;height:59px;}
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c1.8 2.2 2.7 4 2.7 5.4a2.7 2.7 0 01-5.4 0C9.3 7 10.2 5.2 12 3zM4 14h16c-.6 3.9-3.9 6-8 6s-7.4-2.1-8-6zM12 11v3"/></svg>
       <span class="mob-nav-label">Festival</span>
     </button>
+    <button class="mob-nav-item" id="mob-hrreport" style="display:none" onclick="navigate('hrreport',this);setMobActive(this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span class="mob-nav-label">HR</span>
+    </button>
     <button class="mob-nav-item" id="mob-profile" onclick="navigate('profile',this);setMobActive(this)">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
       <span class="mob-nav-label">Profile</span>
@@ -5908,7 +5912,11 @@ async function init() {
     // deploy me flag na aaye to admin role se fallback)
     const hrNav = document.getElementById('nav-hrreport');
     // Onboarding FMS: jinka koi onboarding step hai (doer) unko bhi -- apne step Done karne ke liye
-    if (hrNav) hrNav.style.display = (ME.hrReport === true || ME.role === 'admin' || ME.hrOnboard === true) ? '' : 'none';
+    const hrOK = ME.hrReport === true || ME.role === 'admin' || ME.hrOnboard === true;
+    if (hrNav) hrNav.style.display = hrOK ? '' : 'none';
+    // Phone par sidebar nahi -- bottom-nav me bhi wahi log
+    const hrMob = document.getElementById('mob-hrreport');
+    if (hrMob) hrMob.style.display = hrOK ? 'flex' : 'none';
 
     setAvatarDisplay(ME.profile_image, initials);
 
@@ -6065,7 +6073,7 @@ function navigate(page, el) {
   if (el && el.classList.contains('nav-item')) el.classList.add('active');
   document.getElementById('topbarTitle').textContent = pageTitles[page] || page;
   // Sync mobile bottom nav active state
-  const mobMap = {dashboard:'mob-dashboard',alltasks:'mob-alltasks','fms-tasks':'mob-fms-tasks',approvals:'mob-approvals',users:'mob-users',mis:'mob-mis',profile:'mob-profile',leave:'mob-leave',maintenance:'mob-maintenance',gold:'mob-gold',casting:'mob-casting',festivals:'mob-festivals'};
+  const mobMap = {dashboard:'mob-dashboard',alltasks:'mob-alltasks','fms-tasks':'mob-fms-tasks',approvals:'mob-approvals',users:'mob-users',mis:'mob-mis',profile:'mob-profile',leave:'mob-leave',maintenance:'mob-maintenance',gold:'mob-gold',casting:'mob-casting',festivals:'mob-festivals',hrreport:'mob-hrreport'};
   document.querySelectorAll('.mob-nav-item').forEach(b=>b.classList.remove('active'));
   if (mobMap[page]) { const mb=document.getElementById(mobMap[page]); if(mb) mb.classList.add('active'); }
   if (page==='dashboard') loadDashboard();
